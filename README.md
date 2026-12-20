@@ -4,9 +4,9 @@ RostIfy is a monthly workforce roster app for pod-based operations teams. It hel
 
 The app is built as a React + Vite frontend and an Express + MongoDB API. Scheduling, validation, coverage, and simulation logic live on the server (`server/src/services/**`), so the UI stays simple and the rules stay testable.
 
-> **Status:** working app with automated tests, production build verified, and a live deployment at **[<your-render-service>.onrender.com](https://<your-render-service>.onrender.com/)** (Render + MongoDB Atlas). The free instance may take 30â€“60 seconds to wake up after idle time.
+> **Status:** working app with automated tests, production build verified, and a live deployment at **[rostify.onrender.com](https://rostify.onrender.com/)** (Render + MongoDB Atlas). The free instance may take 30-60 seconds to wake up after idle time.
 
-**Live app:** [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/)  
+**Live app:** [https://rostify.onrender.com/](https://rostify.onrender.com/)  
 **Repository:** [https://github.com/2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify)
 
 ---
@@ -272,7 +272,7 @@ queries their own pod, and manager views stay organisation-wide.
 | Item | Link |
 | --- | --- |
 | GitHub repository | [2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify) |
-| Live app | [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/) |
+| Live app | [https://rostify.onrender.com/](https://rostify.onrender.com/) |
 | Demo video | [RostIfy_Demo.mp4 â€” Google Drive](https://drive.google.com/file/d/12cWY4ytLaHZ4gsysS3e7BvHfNlP8Bx08/view?usp=sharing) |
 | Approach note | [Approach note](#approach-note) (and the 8 answers above) |
 | LinkedIn | [Pavan Wagh â€” LinkedIn](https://www.linkedin.com/in/pavan-wagh-0bb420329/) |

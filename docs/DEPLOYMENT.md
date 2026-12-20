@@ -1,6 +1,6 @@
 # Setup and Deployment Guide
 
-> **Status:** **deployed** at [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/)
+> **Status:** **deployed** at [https://rostify.onrender.com/](https://rostify.onrender.com/)
 > on Render's free web service (single origin) with MongoDB Atlas M0, and
 > verified live (health, SPA, deep link, production cookie, login, dashboard).
 > Render and Railway configs (`render.yaml`, `railway.json`) are included, and
@@ -35,7 +35,7 @@ cp client/.env.example client/.env
 | `JWT_SECRET` | dev-only fallback | **Must** be a long random string (32+ chars) in production. |
 | `JWT_EXPIRES_IN` | `12h` | JWT and cookie lifetime. |
 | `COOKIE_NAME` | `rostify_session` | httpOnly session cookie name. |
-| `CLIENT_URL` | `http://localhost:5173` | Comma-separated allowed web origins for CORS. In a single-origin deployment set it to the public URL (e.g. `https://<your-render-service>.onrender.com`). |
+| `CLIENT_URL` | `http://localhost:5173` | Comma-separated allowed web origins for CORS. In a single-origin deployment set it to the public URL (e.g. `https://rostify.onrender.com`). |
 | `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` | `manager@pvn.demo` / `Manager@123` | Seed login. **Override for any shared environment.** |
 | `SEED_LEAD_PASSWORD` | `PodLead@123` | Password for the four seeded pod-lead accounts (`lead.alpha|bravo|charlie|delta@pvn.demo`). |
 | `SEED_FORCE` | `false` | Set `true` once to wipe and rebuild the seeded collections. |
@@ -149,7 +149,7 @@ rebuild the current/next-month rosters. (Seeded passwords come from
      add it later under the service's **Environment** tab → **Add Environment
      Variable** → Save Changes (this triggers a redeploy).
    - `CLIENT_URL` — the public URL Render gives the service, e.g.
-     `https://<your-render-service>.onrender.com` (you can save the blueprint first and add
+     `https://rostify.onrender.com` (you can save the blueprint first and add
      this once the URL is known; same-origin requests work regardless).
    - `SEED_*` — optional; leave blank to use the documented demo credentials,
      or set your own.
@@ -164,7 +164,7 @@ rebuild the current/next-month rosters. (Seeded passwords come from
 | `NODE_ENV` | `production` |
 | `MONGODB_URI` | `mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority` (or the standard `mongodb://host-a,host-b,host-c/...` form) |
 | `JWT_SECRET` | 32+ random characters |
-| `CLIENT_URL` | `https://<your-service>.onrender.com` |
+| `CLIENT_URL` | `https://rostify.onrender.com` |
 
 In production the server refuses to start if `MONGODB_URI` is missing or
 `JWT_SECRET` is unset/short, and prints a clear `Missing required environment
@@ -195,7 +195,7 @@ Command `npm start` → Health Check Path `/api/health` → add the same env var
 | `MONGODB_URI` | Atlas SRV string with database `roster_intelligence` |
 | `JWT_SECRET` | Long random string (32+ chars) |
 | `JWT_EXPIRES_IN` | `12h` (optional) |
-| `CLIENT_URL` | Public URL of the service, e.g. `https://<your-render-service>.onrender.com` |
+| `CLIENT_URL` | Public URL of the service, e.g. `https://rostify.onrender.com` |
 | `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` / `SEED_LEAD_PASSWORD` | Optional; only if you want non-default seeded logins |
 | `PORT` | Usually injected by the platform; defaults to `4000` |
 
@@ -289,7 +289,7 @@ If the SPA is hosted on a static CDN and the API elsewhere:
 - [x] Render Blueprint (`render.yaml`) and Railway config (`railway.json`) committed
 - [x] MongoDB Atlas cluster created and seeded (`roster_intelligence`)
 - [x] Actual hosting provisioned and deployed — Render free web service,
-      [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/)
+      [https://rostify.onrender.com/](https://rostify.onrender.com/)
 - [x] Live HTTPS URL verified (health 200, SPA deep links, login, dashboard data)
 - [ ] Uptime monitoring — **not set up** (free tier sleeps after ~15 min idle)
 - [ ] Rotated production credentials and backup schedule — **operator task** (Atlas password was shared in chat during setup; rotate it in Atlas → Database Access and update `MONGODB_URI` in Render → Environment)
