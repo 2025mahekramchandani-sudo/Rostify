@@ -5,10 +5,14 @@
  */
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://127.0.0.1:27017/roster_intelligence_test';
-process.env.JWT_SECRET = 'test-secret-rostar-0123456789abcdef';
-process.env.SEED_MANAGER_EMAIL = 'manager@test.demo';
+process.env.JWT_SECRET = 'test-secret-rostify-0123456789abcdef';
+process.env.SEED_MANAGER_EMAIL = 'manager@rostify.work';
 process.env.SEED_MANAGER_PASSWORD = 'Manager@123';
 process.env.SEED_LEAD_PASSWORD = 'PodLead@123';
+process.env.SEED_EMPLOYEE_PASSWORD = 'Employee@123';
+process.env.SEED_EMPLOYEE_PASSWORD = 'Employee@123';
+process.env.SEED_MANAGER_EMAIL = 'manager@rostify.work';
+process.env.SEED_EMPLOYEE_PASSWORD = 'Employee@123';
 
 const mongoose = require('mongoose');
 const request = require('supertest');
@@ -23,7 +27,7 @@ const Employee = require('../src/models/Employee');
 const AuditLog = require('../src/models/AuditLog');
 const ScenarioSimulation = require('../src/models/ScenarioSimulation');
 
-const MANAGER = { email: 'manager@test.demo', password: 'Manager@123' };
+const MANAGER = { email: 'manager@rostify.work', password: 'Manager@123' };
 const LEAD_PASSWORD = 'PodLead@123';
 const JUNE = '2027-06';
 const JULY = '2027-07';
@@ -64,7 +68,7 @@ beforeAll(async () => {
   await seed({ force: true });
 
   s.manager = await loginAs(MANAGER.email, MANAGER.password);
-  s.lead = await loginAs('lead.alpha@pvn.demo', LEAD_PASSWORD);
+  s.lead = await loginAs('lead.alpha@rostify.work', LEAD_PASSWORD);
 
   const pods = (await api('get', '/api/pods')).body.pods;
   s.pods = pods;
@@ -116,7 +120,7 @@ describe('Authentication and session security', () => {
     const res = await request(app).post('/api/auth/login').send({ email: MANAGER.email, password: 'wrong-password' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Invalid email or password.');
-    const unknown = await request(app).post('/api/auth/login').send({ email: 'nobody@pvn.demo', password: 'whatever' });
+    const unknown = await request(app).post('/api/auth/login').send({ email: 'nobody@rostify.work', password: 'whatever' });
     expect(unknown.status).toBe(400);
     expect(unknown.body.error).toBe('Invalid email or password.');
     const failed = await AuditLog.findOne({ action: 'auth.login_failed', actorName: MANAGER.email }).lean();
@@ -133,7 +137,7 @@ describe('Authentication and session security', () => {
     expect(s.manager.user.email).toBe(MANAGER.email);
     expect(s.manager.user.role).toBe('manager');
     expect(s.manager.user.name).toBe('Meera Raghavan');
-    const cookie = s.manager.setCookie.find((value) => value.startsWith('rostar_session='));
+    const cookie = s.manager.setCookie.find((value) => value.startsWith('rostify_session='));
     expect(cookie).toBeTruthy();
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
@@ -156,9 +160,53 @@ describe('Authentication and session security', () => {
     expect((await temp.agent.get('/api/auth/me')).status).toBe(200);
     const out = await temp.agent.post('/api/auth/logout');
     expect(out.status).toBe(200);
-    const cleared = (out.headers['set-cookie'] || []).find((value) => value.startsWith('rostar_session='));
-    expect(cleared).toMatch(/rostar_session=;/);
+    const cleared = (out.headers['set-cookie'] || []).find((value) => value.startsWith('rostify_session='));
+    expect(cleared).toMatch(/rostify_session=;/);
     expect((await temp.agent.get('/api/auth/me')).status).toBe(401);
+  });
+
+  it('lets an employee sign in and read only their own monthly roster', async () => {
+    const emp = await loginAs('riya.sharma@rostify.work', 'Employee@123');
+    expect(emp.user.role).toBe('employee');
+    expect(emp.user.employee).toBeTruthy();
+
+    const mine = await request(app).get(`/api/my/roster?month=${CUR}`).set('Authorization', `Bearer ${emp.token}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.month).toBe(CUR);
+    expect(mine.body.employee.empId).toBe('EMP-002');
+    expect(mine.body.roster.month).toBe(CUR);
+    expect(mine.body.state).toBe('ready');
+    expect(mine.body.entries.length).toBeGreaterThan(20);
+    expect(mine.body.entries.every((entry) => entry.date.startsWith(CUR))).toBe(true);
+    expect(mine.body.entries.some((entry) => entry.status === 'working' && entry.process && entry.brand)).toBe(true);
+    expect(mine.body.employee).not.toHaveProperty('email');
+
+    const empty = await request(app).get('/api/my/roster?month=2030-01').set('Authorization', `Bearer ${emp.token}`);
+    expect(empty.status).toBe(200);
+    expect(empty.body).toMatchObject({ month: '2030-01', roster: null, state: 'not_generated', entries: [] });
+
+    const bad = await request(app).get('/api/my/roster?month=January').set('Authorization', `Bearer ${emp.token}`);
+    expect(bad.status).toBe(400);
+  });
+
+  it('blocks employee accounts from every staff endpoint with 403', async () => {
+    const emp = await loginAs('riya.sharma@rostify.work', 'Employee@123');
+    const paths = [
+      ['get', '/api/dashboard'],
+      ['get', '/api/employees'],
+      ['get', '/api/rosters'],
+      ['get', '/api/coverage?month=2027-06'],
+      ['get', '/api/reports/summary'],
+      ['get', '/api/settings/users'],
+      ['post', '/api/rosters/generate'],
+      ['post', '/api/leaves'],
+      ['get', '/api/simulations'],
+    ];
+    for (const [method, path] of paths) {
+      const res = await emp.agent[method](path).send(method === 'post' ? { month: '2030-01' } : {});
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(res.body.error).toContain('employee accounts');
+    }
   });
 });
 
@@ -175,7 +223,7 @@ describe('Role restrictions and pod-lead scoping', () => {
   it('denies every manager-only endpoint to a pod lead with 403', async () => {
     const anyId = '507f1f77bcf86cd799439011';
     const cases = [
-      ['post', '/api/employees', { empId: 'EMP-X', name: 'X', email: 'x@pvn.demo', designation: 'X' }],
+      ['post', '/api/employees', { empId: 'EMP-X', name: 'X', email: 'x@rostify.work', designation: 'X' }],
       ['patch', `/api/employees/${s.emp['EMP-001']._id}`, { name: 'Changed' }],
       ['delete', `/api/employees/${s.emp['EMP-001']._id}`, undefined],
       ['put', `/api/employees/${s.emp['EMP-001']._id}/availability`, { date: '2027-10-01', available: false }],
@@ -200,7 +248,7 @@ describe('Role restrictions and pod-lead scoping', () => {
       ['patch', `/api/conflicts/${anyId}`, { status: 'acknowledged' }],
       ['put', '/api/settings/rules', { fairnessTolerancePct: 30 }],
       ['get', '/api/settings/users', undefined],
-      ['post', '/api/settings/users', { name: 'X', email: 'x@pvn.demo', password: 'Password@123', role: 'manager' }],
+      ['post', '/api/settings/users', { name: 'X', email: 'x@rostify.work', password: 'Password@123', role: 'manager' }],
       ['patch', `/api/settings/users/${anyId}`, { active: false }],
       ['get', '/api/simulations', undefined],
       ['post', '/api/simulations', { rosterId: anyId, change: { type: 'capacity_change', params: {} } }],
@@ -379,23 +427,23 @@ describe('Employees, pods, brands, processes and allocations', () => {
     });
     expect(created.status).toBe(201);
     expect(created.body.employee.empId).toBe('EMP-T1');
-    expect(created.body.employee.email).toBe('test.employee@pvn.demo');
+    expect(created.body.employee.email).toBe('test.employee@rostify.work');
     expect(created.body.employee.skills).toEqual(['Customer Support', 'CRM']);
     s.testEmployee = created.body.employee;
 
     const duplicate = await api('post', '/api/employees', {
-      body: { empId: 'EMP-T1', name: 'Dup', email: 'dup@pvn.demo', designation: 'X', pod: s.podAlpha._id },
+      body: { empId: 'EMP-T1', name: 'Dup', email: 'dup@rostify.work', designation: 'X', pod: s.podAlpha._id },
     });
     expect(duplicate.status).toBe(409);
 
     const badWorkload = await api('post', '/api/employees', {
-      body: { empId: 'EMP-T2', name: 'Bad', email: 'bad@pvn.demo', designation: 'X', maxDailyWorkload: 0 },
+      body: { empId: 'EMP-T2', name: 'Bad', email: 'bad@rostify.work', designation: 'X', maxDailyWorkload: 0 },
     });
     expect(badWorkload.status).toBe(400);
     expect(badWorkload.body.error).toContain('at least 1 unit');
 
     const badPod = await api('post', '/api/employees', {
-      body: { empId: 'EMP-T3', name: 'Bad', email: 'bad2@pvn.demo', designation: 'X', pod: '507f1f77bcf86cd799439011' },
+      body: { empId: 'EMP-T3', name: 'Bad', email: 'bad2@rostify.work', designation: 'X', pod: '507f1f77bcf86cd799439011' },
     });
     expect(badPod.status).toBe(400);
     expect(badPod.body.error).toContain('pod does not exist');
@@ -1371,7 +1419,7 @@ describe('Coverage, reports, settings and supporting modules', () => {
     const roster = await api('get', `/api/reports/export?type=roster&month=${JUNE}`);
     expect(roster.status).toBe(200);
     expect(roster.headers['content-type']).toContain('text/csv');
-    expect(roster.headers['content-disposition']).toContain(`rostar-roster-june-2027.csv`);
+    expect(roster.headers['content-disposition']).toContain(`rostify-roster-june-2027.csv`);
     const rosterLines = roster.text.replace(/^\uFEFF/, '').trim().split('\r\n');
     expect(rosterLines[0]).toBe('"Date","Employee","Employee ID","Pod","Status","Brand","Process","Workload Units","Source","Note"');
     const juneEntryCount = await RosterEntry.countDocuments({ roster: s.junePublished._id });
@@ -1420,7 +1468,7 @@ describe('Coverage, reports, settings and supporting modules', () => {
     const rules = await api('get', '/api/settings/rules');
     expect(rules.status).toBe(200);
     expect(rules.body.rules).toMatchObject({
-      orgName: 'RoStar',
+      orgName: 'RostIfy',
       defaultMaxDailyWorkload: 8,
       workdayUnits: 4,
       minWeeklyOffs: 1,
@@ -1452,14 +1500,17 @@ describe('Coverage, reports, settings and supporting modules', () => {
   it('manages manager and pod-lead accounts securely', async () => {
     const users = await api('get', '/api/settings/users');
     expect(users.status).toBe(200);
-    expect(users.body.users).toHaveLength(5);
+    expect(users.body.users).toHaveLength(37);
     expect(users.body.users.some((user) => user.passwordHash)).toBe(false);
     const leads = users.body.users.filter((user) => user.role === 'pod_lead');
     expect(leads).toHaveLength(4);
     expect(leads.every((user) => user.pod && user.pod.code.startsWith('POD-'))).toBe(true);
+    const employeeUsers = users.body.users.filter((user) => user.role === 'employee');
+    expect(employeeUsers).toHaveLength(32);
+    expect(employeeUsers.every((user) => user.employee && user.employee.empId)).toBe(true);
 
     const created = await api('post', '/api/settings/users', {
-      body: { name: 'Delta Lead Two', email: 'lead.delta2@pvn.demo', password: 'PodLead@123', role: 'pod_lead', pod: s.pods.find((pod) => pod.code === 'POD-DELTA')._id },
+      body: { name: 'Delta Lead Two', email: 'lead.delta2@rostify.work', password: 'PodLead@123', role: 'pod_lead', pod: s.pods.find((pod) => pod.code === 'POD-DELTA')._id },
     });
     expect(created.status).toBe(201);
     expect(created.body.user.role).toBe('pod_lead');
@@ -1467,25 +1518,49 @@ describe('Coverage, reports, settings and supporting modules', () => {
     s.newLead = created.body.user;
 
     const weak = await api('post', '/api/settings/users', {
-      body: { name: 'Weak', email: 'weak@pvn.demo', password: 'short', role: 'pod_lead', pod: s.podAlpha._id },
+      body: { name: 'Weak', email: 'weak@rostify.work', password: 'short', role: 'pod_lead', pod: s.podAlpha._id },
     });
     expect(weak.status).toBe(400);
     const noPod = await api('post', '/api/settings/users', {
-      body: { name: 'No Pod', email: 'nopod@pvn.demo', password: 'Password@123', role: 'pod_lead' },
+      body: { name: 'No Pod', email: 'nopod@rostify.work', password: 'Password@123', role: 'pod_lead' },
     });
     expect(noPod.status).toBe(400);
     expect(noPod.body.error).toContain('linked to a pod');
     const badRole = await api('post', '/api/settings/users', {
-      body: { name: 'Bad', email: 'badrole@pvn.demo', password: 'Password@123', role: 'admin' },
+      body: { name: 'Bad', email: 'badrole@rostify.work', password: 'Password@123', role: 'admin' },
     });
     expect(badRole.status).toBe(400);
     const dup = await api('post', '/api/settings/users', {
-      body: { name: 'Dup', email: 'lead.alpha@pvn.demo', password: 'Password@123', role: 'manager' },
+      body: { name: 'Dup', email: 'lead.alpha@rostify.work', password: 'Password@123', role: 'manager' },
     });
     expect(dup.status).toBe(409);
 
+    // Employee logins must be linked to an employee and see only their own roster.
+    const noEmployee = await api('post', '/api/settings/users', {
+      body: { name: 'No Employee', email: 'noemp@rostify.work', password: 'Password@123', role: 'employee' },
+    });
+    expect(noEmployee.status).toBe(400);
+    expect(noEmployee.body.error).toContain('linked to an employee');
+    const badEmployee = await api('post', '/api/settings/users', {
+      body: { name: 'Bad Employee', email: 'bad.emp@rostify.work', password: 'Password@123', role: 'employee', employee: '507f1f77bcf86cd799439011' },
+    });
+    expect(badEmployee.status).toBe(400);
+    const empUser = await api('post', '/api/settings/users', {
+      body: { name: 'Pooja Bhatt', email: 'pooja.bhatt.login@rostify.work', password: 'Password@123', role: 'employee', employee: s.emp['EMP-005']._id },
+    });
+    expect(empUser.status).toBe(201);
+    expect(empUser.body.user.role).toBe('employee');
+    expect(String(empUser.body.user.pod)).toBe(String(s.podAlpha._id));
+    const empLogin = await loginAs('pooja.bhatt.login@rostify.work', 'Password@123');
+    expect(empLogin.user.role).toBe('employee');
+    const own = await request(app).get(`/api/my/roster?month=${CUR}`).set('Authorization', `Bearer ${empLogin.token}`);
+    expect(own.status).toBe(200);
+    expect(own.body.employee.empId).toBe('EMP-005');
+    expect(own.body.entries.every((entry) => entry.date.startsWith(CUR))).toBe(true);
+    expect((await request(app).get('/api/employees').set('Authorization', `Bearer ${empLogin.token}`)).status).toBe(403);
+
     // New account can sign in and is scoped to Delta.
-    const deltaLead = await loginAs('lead.delta2@pvn.demo', 'PodLead@123');
+    const deltaLead = await loginAs('lead.delta2@rostify.work', 'PodLead@123');
     expect(deltaLead.user.role).toBe('pod_lead');
     expect(deltaLead.user.podName).toBe('Delta');
     const scoped = await api('get', '/api/employees', { agent: deltaLead.agent });
@@ -1496,7 +1571,7 @@ describe('Coverage, reports, settings and supporting modules', () => {
     expect(off.status).toBe(200);
     expect(off.body.user.active).toBe(false);
     expect((await deltaLead.agent.get('/api/auth/me')).status).toBe(401);
-    const retry = await request(app).post('/api/auth/login').send({ email: 'lead.delta2@pvn.demo', password: 'PodLead@123' });
+    const retry = await request(app).post('/api/auth/login').send({ email: 'lead.delta2@rostify.work', password: 'PodLead@123' });
     expect(retry.status).toBe(400);
 
     // Managers cannot lock themselves out.

@@ -76,7 +76,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
   const runExport = async (type, label) => {
     setExporting(type);
     try {
-      await downloadExport(type, { month, pod: isManager ? podFilter || undefined : undefined }, `rostar-${type}.csv`);
+      await downloadExport(type, { month, pod: isManager ? podFilter || undefined : undefined }, `rostify-${type}.csv`);
       toast.success(`${label} downloaded.`);
     } catch (error) {
       toast.error(error.message);

@@ -47,7 +47,7 @@ export async function request(path, { method = 'GET', body, params, signal } = {
     error.status = response.status;
     error.data = payload;
     if (response.status === 401 && !path.startsWith('/auth/')) {
-      window.dispatchEvent(new CustomEvent('rostar:unauthorized'));
+      window.dispatchEvent(new CustomEvent('rostify:unauthorized'));
     }
     throw error;
   }

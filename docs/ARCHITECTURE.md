@@ -1,6 +1,6 @@
 # Architecture
 
-RoStar is a single-repository, two-package application:
+RostIfy is a single-repository, two-package application:
 
 ```
 Default Project/
@@ -60,7 +60,7 @@ whole product runs as one origin. In development Vite runs on `:5173` and proxie
 ## Authentication and authorization
 
 - Login (`POST /api/auth/login`) verifies a bcrypt hash (`bcryptjs`) and signs a
-  JWT (`jsonwebtoken`, default 12h) stored in the httpOnly cookie `rostar_session`
+  JWT (`jsonwebtoken`, default 12h) stored in the httpOnly cookie `rostify_session`
   (`SameSite=Lax`, `Secure` when `NODE_ENV=production`). The token is also
   returned once in the JSON body for non-browser clients; `requireAuth` accepts
   `Authorization: Bearer <token>` as a fallback.
@@ -164,10 +164,10 @@ validation, 401 unauthenticated, 403 forbidden (role or pod scope), 404 missing,
 ## Frontend
 
 - `AuthContext` restores the session from `/auth/me`, exposes `login`, `logout`,
-  `isManager`. A 401 from any request broadcasts `rostar:unauthorized`, clearing the
+  `isManager`. A 401 from any request broadcasts `rostify:unauthorized`, clearing the
   session and returning to `/login`.
 - `UiContext` owns the selected month (persisted in `localStorage` under
-  `rostar.selectedMonth`) and the toast queue.
+  `rostify.selectedMonth`) and the toast queue.
 - `useFetch(fetcher, deps)` wraps loading/error/reload for page data.
 - 12 sidebar modules: Overview, Roster, Coverage Intelligence, Scenario
   Simulator (manager only), Employees, Pods, Brands, Processes, Resource

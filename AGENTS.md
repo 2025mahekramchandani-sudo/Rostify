@@ -1,10 +1,10 @@
-# AGENTS.md — RoStar
+# AGENTS.md — RostIfy
 
 Persistent development rules for this repository. Read this before changing code.
 
 ## Project
 
-Smart Roster Management System ("RoStar"), a workforce operations platform.
+Smart Roster Management System ("RostIfy"), a workforce operations platform.
 Monorepo: `client/` (React + Vite, JavaScript) and `server/` (Express + Mongoose, CommonJS).
 Single root `npm` workflow. Node 20+.
 

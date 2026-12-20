@@ -34,7 +34,7 @@ if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get(/^(?!\/api).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 } else {
-  app.get('/', (req, res) => res.json({ service: 'RoStar API', docs: '/api/health' }));
+  app.get('/', (req, res) => res.json({ service: 'RostIfy API', docs: '/api/health' }));
 }
 
 app.use('/api', notFoundHandler);

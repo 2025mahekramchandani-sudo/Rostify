@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const ruleSchema = new mongoose.Schema(
   {
     key: { type: String, default: 'default', unique: true },
-    orgName: { type: String, default: 'RoStar' },
+    orgName: { type: String, default: 'RostIfy' },
     timezone: { type: String, default: 'Asia/Kolkata' },
     defaultMaxDailyWorkload: { type: Number, default: 8, min: 1 },
     workdayUnits: { type: Number, default: 4, min: 1 },

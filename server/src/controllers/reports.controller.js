@@ -217,7 +217,7 @@ const exportCsv = asyncHandler(async (req, res) => {
     }
   }
 
-  const filename = `rostar-${type}-${label}.csv`;
+  const filename = `rostify-${type}-${label}.csv`;
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(csv(rows));

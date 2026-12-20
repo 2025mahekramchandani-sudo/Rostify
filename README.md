@@ -1,163 +1,78 @@
-# RoStar — Smart Roster Management System
+# RostIfy — Smart Roster Management System
 
-RoStar is a monthly roster planning app for operations teams that run client work
-across multiple pods, brands and processes. It takes the messy part — who works
-when, who's off, which process is short-staffed, and what happens when someone
-calls in sick — and turns it into a deterministic, explainable workflow:
-**generate → validate → publish → simulate changes safely.**
+RostIfy is a monthly workforce roster app for pod-based operations teams. It helps plan who works on what, when, across brands and processes — with clear rules, explainable coverage, and safe what-if changes.
 
-It's built as two packages: a React + Vite frontend and an Express + MongoDB REST
-API. All the scheduling brain lives in the backend services, so the UI stays thin
-and the rules are testable.
+The app is built as a React + Vite frontend and an Express + MongoDB API. Scheduling, validation, coverage, and simulation logic live on the server (`server/src/services/**`), so the UI stays simple and the rules stay testable.
 
-> **Honest status:** built, 85 automated tests passing, production build verified,
-> walked through in Chromium at tablet and desktop widths, and deployed at
-> **[rostar.onrender.com](https://rostar.onrender.com/)** (Render free web
-> service + MongoDB Atlas M0). The free instance sleeps after ~15 minutes idle,
-> so the first load afterwards can take 30–60 seconds.
+> **Status:** working app with automated tests, production build verified, and a live deployment at **[rostar.onrender.com](https://rostar.onrender.com/)** (Render + MongoDB Atlas). The free instance may take 30–60 seconds to wake up after idle time.
 
 **Live app:** [https://rostar.onrender.com/](https://rostar.onrender.com/)  
-**Repository:** [github.com/Un-void/RoStar](https://github.com/Un-void/RoStar)
+**Repository:** [https://github.com/2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify)
 
 ---
 
-## Contents
+## Demo accounts
 
-- [Demo accounts](#demo-accounts-from-seed-env-defaults)
-- [What you get (the 12 modules)](#what-you-get-the-12-modules)
-- [A short tour to try](#a-short-tour-to-try)
-- [Approach note](#approach-note)
-- [How it works under the hood](#how-it-works-under-the-hood)
-- [Tell us how you think — the 8 questions](#tell-us-how-you-think--the-8-questions)
-- [Assumptions I made](#assumptions-i-made)
-- [Submitting](#submitting)
-- [Docs](#docs)
-
----
-
-### Demo accounts (from seed env defaults)
-
-| Role | Email | Password | Scope |
+| Role | Email | Password | What they see |
 | --- | --- | --- | --- |
-| Manager | `manager@pvn.demo` | `Manager@123` | Whole organisation |
-| Pod lead — Alpha | `lead.alpha@pvn.demo` | `PodLead@123` | Alpha pod only |
-| Pod lead — Bravo | `lead.bravo@pvn.demo` | `PodLead@123` | Bravo pod only |
-| Pod lead — Charlie | `lead.charlie@pvn.demo` | `PodLead@123` | Charlie pod only |
-| Pod lead — Delta | `lead.delta@pvn.demo` | `PodLead@123` | Delta pod only |
+| Employee | `riya.sharma@rostify.work` | `Employee@123` | Only their own monthly roster |
+| Manager | `manager@rostify.work` | `Manager@123` | Full workspace |
+| Pod Lead (Alpha) | `lead.alpha@rostify.work` | `PodLead@123` | Alpha pod scope |
+| Pod Lead (Bravo) | `lead.bravo@rostify.work` | `PodLead@123` | Bravo pod scope |
+| Pod Lead (Charlie) | `lead.charlie@rostify.work` | `PodLead@123` | Charlie pod scope |
+| Pod Lead (Delta) | `lead.delta@rostify.work` | `PodLead@123` | Delta pod scope |
 
-The seeded emails and passwords come from `SEED_MANAGER_EMAIL`,
-`SEED_MANAGER_PASSWORD` and `SEED_LEAD_PASSWORD`. The login page also has
-one-click fill buttons for the three most useful demo accounts.
+The login screen also includes quick-fill demo buttons.
 
 ---
 
-## What you get (the 12 modules)
+## What the app includes
 
-| Module | What's in it |
+| Area | What it does |
 | --- | --- |
-| **Overview** | Live organisation/pod snapshot for the selected month and day: active employees, roster coverage & status, pending leave, open critical conflicts, comp-off balance; day-snapshot donut; workload by pod; leave by type; coverage trend; processes needing attention; staffing by brand; approved leave list; recent activity (manager). |
-| **Roster** | Month workspace with version selector and five views: **Calendar** (employees grouped by pod × month grid, clickable day cells), **By employee**, **By process**, **By day**, and **Issues & suggestions**. Editing a cell opens a day editor (working/process, weekly off, unassigned, leave, holiday, note, remove entries) that immediately revalidates. Generate/regenerate draft, Validate, Publish, Export CSV, acknowledge/reopen conflicts, raise/accept/reject suggestions, engine notes. |
-| **Coverage Intelligence** | Process × day coverage heatmap with clickable cells showing who is counted and any cell conflicts; brand coverage; open conflict list with severity/type filters, explanations and suggestions; manager acknowledge. |
-| **Scenario Simulator** *(manager only)* | What-if simulation across 8 change types, saved scenarios list, impact cards (coverage before/after, unmet shifts, assignments moved, new critical/warnings, resolved, affected people), tabs for Assignments / Status changes / Coverage deltas / Conflicts / Unmet requirements, recommendations with backup candidates. **Apply as new draft** or **Discard** — never mutates an existing roster. |
-| **Employees** | Directory filtered by search/pod/status/brand/process; create/edit (skills, weekly off days, capacity, preferences, pod-lead flag); drawer with overview, allocations, leave and date-specific availability overrides; deactivate (soft) with roster revalidation. |
-| **Pods** | Pod cards with lead, member count, brands; detail drawer; create/edit; assign lead; deactivation blocked while active employees remain. |
-| **Brands** | Brand cards/table; resource model (single/multi), priority, operating days, closed-on-public-holidays, coverage notes; detail drawer; deactivate with roster revalidation. |
-| **Processes** | Process list with brand, shift window, default minimum staffing + day-specific overrides, workload units, required skills, calendar; detail drawer; create/edit/deactivate. |
-| **Resource Allocation** | Employee ↔ brand ↔ process allocations with workload units, effective dates, primary flag; add/edit/remove (manager) with immediate roster revalidation. |
-| **Leave Management** | Leave requests (create, **impact preview**, approve, reject, cancel), comp-off ledger (manager create/consume on approved Comp Off leave), public holidays (global/brand/process scope). |
-| **Reports** | Monthly summary (roster snapshot, version history, process coverage, full employee utilisation, leave summary) scoped by pod for pod leads; CSV exports (roster, coverage, leaves, employees); **Audit trail** (manager) with filters and before/after JSON. |
-| **Settings** | Operating rules (organisation name, timezone, capacity, workday units, weekly offs, max consecutive days, fairness tolerance, policy switches) with post-save revalidation report; **User accounts** (manager: create/edit, manager vs pod lead, pod scope, enable/disable, password reset); account card + sign out. |
+| **My Roster (employee)** | Employee login shows only that employee's monthly roster, with day-by-day status (working/weekly off/leave/holiday/unassigned). If no roster exists, it shows a clear "not generated yet" state. |
+| **Overview** | Monthly snapshot: coverage, roster status, leave, conflicts, workload and activity. |
+| **Roster** | Generate/validate/publish monthly rosters, view by calendar/employee/process/day, edit draft cells, and review issues/suggestions. |
+| **Coverage** | Process/day heatmap, gap details, and conflict review. |
+| **Scenario Simulator** | Manager-only what-if simulation (leave, availability, allocation, capacity, etc.). Apply creates a new draft; it never mutates the base roster. |
+| **Employees / Pods / Brands / Processes** | Core master data and operating calendars. |
+| **Resource Allocation** | Assign employees to brand/process work with effective dates and capacity units. |
+| **Leave** | Requests, impact preview, approvals, comp-offs, and holidays. |
+| **Reports** | Monthly summary, CSV exports, and audit trail (manager). |
+| **Settings** | Operating rules and user/account management. |
 
-Pod leads get the same app minus the manager-only bits: the simulator
-disappears, and everything they see — dashboard, roster, coverage, employees,
-allocations, leave, reports — is filtered to their pod on the server.
+Role rules are enforced on the server. Employees can only access their own roster endpoint; pod leads are scoped to their pod; manager-only actions stay manager-only.
 
 ---
 
-## A short tour to try
+## Quick start
 
-1. Sign in as **manager**.
-2. **Overview** — skim the live stats, day snapshot and charts.
-3. **Roster** — open the current month (published) and click a cell: it's
-   read-only. Switch to next month's draft, click a working cell and
-   change/remove an entry; critical/warning counts and coverage update at once.
-   Try editing a published roster through the API — it refuses with 409.
-   Validate, then Publish on a draft.
-4. **Leave Management** — click **Impact** on a pending request to preview the
-   assignments that would be lost and the suggested backups. Approve as manager
-   to see any critical conflicts the decision opens up.
-5. **Scenario Simulator** — pick the published roster → *Leave request* →
-   EMP-005 Pooja Bhatt on 21 Dec → **Run simulation**. Coverage dips, unmet
-   shifts appear, backups are recommended, and the base roster is untouched.
-   Try **Apply as new draft** or **Discard**.
-6. **Coverage Intelligence** — click heatmap cells, inspect a conflict, and
-   acknowledge one as manager.
-7. **Employees / Pods / Brands / Processes / Resource Allocation** — add a
-   person or tweak a calendar; open rosters revalidate.
-8. **Reports** — view the monthly summary, download a CSV, expand an audit row.
-9. **Settings** — change a guardrail or create a pod-lead account.
-10. Sign out and sign in as `lead.alpha@pvn.demo`: the simulator is gone, the
-    whole app is scoped to Alpha, and manager-only calls return 403 even when
-    called directly.
+```bash
+npm install
+npm run install:all
+cp server/.env.example server/.env   # Windows: Copy-Item server\.env.example server\.env
+# set MONGODB_URI in server/.env
+npm run seed -- --force
+npm run dev
+```
+
+- Web: `http://localhost:5173`
+- API: `http://localhost:4000/api/health`
+
+For production:
+
+```bash
+npm run build
+npm start
+```
 
 ---
 
 ## Approach note
 
-RoStar is a two-package app — React + Vite on the front, Express + MongoDB on
-the back — with one deliberate rule: **all scheduling, validation, coverage and
-simulation logic lives in `server/src/services/**`**. Controllers just parse
-requests and call services; React components only render what the API returns.
+RostIfy keeps scheduling logic deterministic and server-side. The engine expands brand/process calendars into required shifts, plans weekly offs, assigns eligible people using hard constraints first, then scores soft preferences (load balance, same-day load, familiarity, preferences). If a shift cannot be filled safely, it becomes an explained conflict/suggestion instead of a silent bad assignment.
 
-The engine is a deterministic, constraint-first scheduler. It expands client
-calendars into required shifts, plans coverage-safe weekly offs before assigning
-work, then fills shifts in most-constrained-first order using a transparent
-score (monthly load, today's load, repeated processes, preferences) with
-`empId` as the final tie-break. There is no randomness and no wall-clock input,
-so the same inputs always produce the same roster. If a shift can't be filled
-without breaking a hard constraint, it isn't forced — it becomes an explained
-conflict with backup suggestions.
-
-More detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
-[`docs/SCHEDULING.md`](docs/SCHEDULING.md).
-
----
-
-## How it works under the hood
-
-### Stack
-
-- **Frontend:** React 18 + Vite (plain JavaScript), React Router, Lucide icons,
-  hand-written dark CSS design system, hand-built SVG/CSS charts. No UI kit,
-  chart library, state manager or CSS framework.
-- **Backend:** Node 20+ / Express REST API, layered
-  `routes → controllers → services → models`, MongoDB via Mongoose, JWT auth in
-  an httpOnly cookie (+ Bearer fallback), bcrypt password hashes, server-side
-  role and pod-scope enforcement.
-- **Tests:** Vitest + Supertest against a real MongoDB test database.
-
-### Project layout
-
-```
-client/  React + Vite SPA (auth context, month/toast context, useFetch, UI primitives, SVG charts)
-server/  Express API: routes → controllers → services → Mongoose models
-docs/    ARCHITECTURE, SCHEDULING, TESTING, DEPLOYMENT, PLAN, WALKTHROUGH
-```
-
-- **All scheduling, validation, coverage and simulation logic lives in
-  `server/src/services/**`.** Controllers are thin; React components contain no
-  scheduling math.
-- **Audit:** every operational mutation writes an `AuditLog` entry via
-  `services/audit.service.js`.
-- **Dates:** all roster dates are `YYYY-MM-DD` (months `YYYY-MM`) calendar
-  strings with UTC-free day math.
-- **Sessions:** JWT (`12h` default) in the httpOnly `rostar_session` cookie
-  (`SameSite=Lax`, `Secure` in production), `Authorization: Bearer` fallback,
-  bcrypt hashes, login rate limit 30 attempts/15 min, user reloaded from DB on
-  every request so disabling an account takes effect immediately.
-- **Pod-lead scope:** enforced in backend middleware/services (403 for
-  manager-only endpoints, query filters for every scoped resource, 403 when a
-  pod lead asks for another pod's data). Frontend hiding is cosmetic only.
+Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/SCHEDULING.md`](docs/SCHEDULING.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ---
 
@@ -165,8 +80,7 @@ docs/    ARCHITECTURE, SCHEDULING, TESTING, DEPLOYMENT, PLAN, WALKTHROUGH
 
 ### 1. How did you model employees, brands, processes, pods, and their relationships?
 
-Short version: separate MongoDB collections linked by references, with a join
-collection where the relationship needs extra data of its own.
+Short version: separate MongoDB collections linked by references, with a join collection where the relationship needs extra data of its own.
 
 ### 2. How does your system generate a roster and determine whether it satisfies the required constraints?
 
@@ -325,8 +239,8 @@ queries their own pod, and manager views stay organisation-wide.
 
 ### 8. If you had one additional week to work on this, what would you improve first?
 
-1. **End-to-end browser tests + CI.** There are 81 server tests and 4 client
-   helper tests, but the browser walkthrough was manual. A checked-in
+1. **End-to-end browser tests + CI.** There are server tests and client helper
+   tests, but the browser walkthrough was manual. A checked-in
    Playwright suite and a GitHub Actions workflow (tests + build on every push)
    would protect the important flows first.
 2. **Month-boundary weekly offs.** Weekly-off entitlement is currently planned
@@ -341,57 +255,36 @@ queries their own pod, and manager views stay organisation-wide.
 
 ---
 
-## Assumptions I made
+## Assumptions
 
-- Scheduling is day-level, not shift-slot-level. Capacity is measured in
-  workload units per day — default 8 units per person per day and 4 units per
-  process assignment, both editable in Settings for part-time or heavier roles.
-- Weekly-off entitlement is `minWeeklyOffs` (default 1) per full ISO week
-  inside the month; partial weeks at month edges belong to the neighbouring
-  month's roster, and validation uses the same rule.
-- One published roster per month is current. Regenerating after publication
-  creates a new version rather than editing history, and publishing a newer
-  version archives the older published one.
-- Leave is whole-day and inclusive (`YYYY-MM-DD` → `YYYY-MM-DD`). There's no
-  half-day leave; approving a Comp Off leave consumes one available comp-off
-  credit.
-- A brand's operating calendar and an employee's working schedule are separate
-  things: a brand being open doesn't mean a specific person works that day (and
-  vice versa — a person can be available on a day their brand is closed).
-- The engine only assigns people who have an active allocation for that
-  process on that date; backup suggestions come from the same eligible pool
-  (allocated, skilled, active, free capacity).
-- Organisation-wide default policies (skill match required, block publish on
-  critical, allow multiple processes per day) are on in the seed but exposed as
-  switches in Settings.
-- All names, brands, emails and credentials in the seed are fictional demo
-  data; real deployments override the credentials via environment variables.
-- Single-origin deployment is the default target (Express serves the built SPA
-  and API together), with split-origin supported through `VITE_API_URL` and
-  `CLIENT_URL`.
+- Scheduling is day-level (not slot-level). Capacity is in workload units per day.
+- Weekly-off entitlement is planned inside full ISO weeks contained in the month.
+- One published roster per month is current; regenerating creates a new version.
+- Leave is whole-day and inclusive.
+- A brand being open and an employee being available are separate checks.
+- Engine only assigns employees with an active, valid allocation for that process/date.
+- Demo data/credentials are fictional; real deployments set env vars.
 
 ---
 
-## Submitting
+## Submission
 
-What the brief asks for, and where this repo stands:
-
-| Submission item | Status |
+| Item | Link |
 | --- | --- |
-| GitHub repository (source, README, setup, `.env.example`) | [github.com/Un-void/RoStar](https://github.com/Un-void/RoStar) |
-| Working application URL | **[https://rostar.onrender.com/](https://rostar.onrender.com/)** — Render free web service + MongoDB Atlas M0. Sign in as `manager@pvn.demo / Manager@123` or `lead.alpha@pvn.demo / PodLead@123`. First load after idle can take 30–60 s while the free instance wakes up. |
-| Demo video (3–5 min: roster generation, different brand schedules, conflict detection, handling a change) | [RoStar_Demo.mp4 — Google Drive](https://drive.google.com/file/d/12cWY4ytLaHZ4gsysS3e7BvHfNlP8Bx08/view?usp=sharing) |
-| Approach note | [Approach note](#approach-note) above (plus the 8 answers). |
-| LinkedIn profile | [Pavan Wagh — LinkedIn](https://www.linkedin.com/in/pavan-wagh-0bb420329/) |
+| GitHub repository | [2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify) |
+| Live app | [https://rostar.onrender.com/](https://rostar.onrender.com/) |
+| Demo video | [RostIfy_Demo.mp4 — Google Drive](https://drive.google.com/file/d/12cWY4ytLaHZ4gsysS3e7BvHfNlP8Bx08/view?usp=sharing) |
+| Approach note | [Approach note](#approach-note) (and the 8 answers above) |
+| LinkedIn | [Pavan Wagh — LinkedIn](https://www.linkedin.com/in/pavan-wagh-0bb420329/) |
 
 ---
 
 ## Docs
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — packages, layering, data model, auth, API table, frontend, seed.
-- [`docs/SCHEDULING.md`](docs/SCHEDULING.md) — context, calendars, scheduler, validation, coverage, lifecycle, simulation, leave impact.
-- [`docs/TESTING.md`](docs/TESTING.md) — test suites, scenario coverage, manual browser verification log, limitations.
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environment variables, local setup, MongoDB Atlas, single/split-origin deployment, checklist.
-- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) — 4-minute demo script (plus a 60-second version).
-- [`docs/PLAN.md`](docs/PLAN.md) — build plan and milestone status.
-- [`AGENTS.md`](AGENTS.md) — repository rules for contributors.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/SCHEDULING.md`](docs/SCHEDULING.md)
+- [`docs/TESTING.md`](docs/TESTING.md)
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)
+- [`docs/PLAN.md`](docs/PLAN.md)
+- [`AGENTS.md`](AGENTS.md)

@@ -64,7 +64,7 @@ async function seed({ force = false } = {}) {
   // 1. Operating rules
   await OperatingRule.create({
     key: 'default',
-    orgName: 'RoStar',
+    orgName: 'RostIfy',
     timezone: 'Asia/Kolkata',
     defaultMaxDailyWorkload: 8,
     workdayUnits: 4,
@@ -133,7 +133,7 @@ async function seed({ force = false } = {}) {
     const lead = data.employees.find((employee) => employee.pod === pod.code && employee.isPodLead);
     const leadUser = await User.create({
       name: lead.name,
-      email: `lead.${pod.name.toLowerCase()}@pvn.demo`,
+      email: `lead.${pod.name.toLowerCase()}@rostify.work`,
       passwordHash: await User.hashPassword(env.seed.leadPassword),
       role: 'pod_lead',
       pod: podByCode[pod.code]._id,
@@ -141,6 +141,23 @@ async function seed({ force = false } = {}) {
       active: true,
     });
     leadUsers.push(leadUser);
+  }
+
+  // Employee logins: every active person can sign in and see only their own roster.
+  const employeeUsers = [];
+  for (const def of data.employees) {
+    if ((def.status || 'active') !== 'active') continue;
+    const employee = employeesByEmpId[def.empId];
+    const user = await User.create({
+      name: def.name,
+      email: def.email,
+      passwordHash: await User.hashPassword(env.seed.employeePassword),
+      role: 'employee',
+      pod: employee.pod,
+      employee: employee._id,
+      active: true,
+    });
+    employeeUsers.push(user);
   }
 
   // 5. Brands + processes
@@ -332,6 +349,8 @@ async function seed({ force = false } = {}) {
     pods: await Pod.countDocuments(),
     employees: await Employee.countDocuments(),
     activeEmployees: await Employee.countDocuments({ status: 'active' }),
+    users: await User.countDocuments(),
+    employeeLogins: employeeUsers.length,
     brands: await Brand.countDocuments(),
     processes: await ProcessModel.countDocuments(),
     allocations: await ResourceAllocation.countDocuments(),
@@ -340,7 +359,16 @@ async function seed({ force = false } = {}) {
     holidays: await PublicHoliday.countDocuments(),
   };
   console.log('[seed] Done.', JSON.stringify(counts));
-  return { counts, curMonth, nextMonth, credentials: { manager: manager.email, leads: leadUsers.map((user) => user.email) } };
+  return {
+    counts,
+    curMonth,
+    nextMonth,
+    credentials: {
+      manager: manager.email,
+      leads: leadUsers.map((user) => user.email),
+      employeeSample: employeeUsers[0]?.email || null,
+    },
+  };
 }
 
 if (require.main === module) {

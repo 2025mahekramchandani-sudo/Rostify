@@ -1,7 +1,8 @@
 const express = require('express');
-const { requireAuth, requireManager } = require('../middleware/auth');
+const { requireAuth, requireManager, requireStaff } = require('../middleware/auth');
 const { loginLimiter } = require('../middleware/rateLimit');
 const auth = require('../controllers/auth.controller');
+const me = require('../controllers/me.controller');
 const dashboard = require('../controllers/dashboard.controller');
 const employees = require('../controllers/employees.controller');
 const pods = require('../controllers/pods.controller');
@@ -27,6 +28,12 @@ router.get('/auth/me', requireAuth, auth.me);
 
 // Everything below requires a valid session.
 router.use(requireAuth);
+
+// Employee self-service: only their own monthly roster.
+router.get('/my/roster', me.roster);
+
+// Staff workspace (manager + pod lead). Employee accounts are rejected here.
+router.use(requireStaff);
 
 router.get('/dashboard', dashboard.overview);
 

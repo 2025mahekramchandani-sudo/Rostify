@@ -1,4 +1,4 @@
-# Render Blueprint — single-origin RoStar web service.
+# Render Blueprint — single-origin RostIfy web service.
 #
 # One Node web service serves both the REST API and the built React SPA from the
 # same origin (so the httpOnly session cookie just works). MongoDB is NOT
@@ -14,7 +14,7 @@
 # prompt for every `sync: false` variable below.
 services:
   - type: web
-    name: rostar
+    name: rostify
     runtime: node
     plan: free
     branch: main

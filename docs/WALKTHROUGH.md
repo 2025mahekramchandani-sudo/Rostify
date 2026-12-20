@@ -1,4 +1,4 @@
-# RoStar — demo walkthrough script
+# RostIfy — demo walkthrough script
 
 A tight 4-minute script for presenting the app live. Every number below comes from
 the seeded dataset for **December 2026** (re-run `npm run seed` before a demo so the
@@ -20,7 +20,7 @@ Pod-lead login: **lead.alpha@pvn.demo / PodLead@123**.
 
 ## 1. Login — 0:00–0:20
 
-> "RoStar is a smart roster management system for pod-based operations teams. There
+> "RostIfy is a smart roster management system for pod-based operations teams. There
 > are two roles: a manager sees the whole organisation, a pod lead sees only their
 > pod. I'll sign in as the manager."
 
@@ -105,7 +105,7 @@ Sign out, sign in as **Aditya Kulkarni · lead.alpha@pvn.demo**.
 
 ## Close
 
-> "That's RoStar: deterministic scheduling, explainable coverage, and safe what-if
+> "That's RostIfy: deterministic scheduling, explainable coverage, and safe what-if
 > planning on top of an immutable roster history."
 
 ---

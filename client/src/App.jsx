@@ -19,8 +19,8 @@ import SettingsPage from './pages/SettingsPage';
 
 function Splash() {
   return (
-    <div className="login-page" style={{ display: 'grid', placeItems: 'center', gridTemplateColumns: '1fr' }}>
-      <div className="stack" style={{ alignItems: 'center', gap: 12 }}>
+    <div className="login-page" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+      <div className="splash-card">
         <span className="spinner lg" aria-hidden="true" />
         <span className="muted">Restoring your session…</span>
       </div>
@@ -36,25 +36,37 @@ function RequireAuth({ children }) {
   return children;
 }
 
+function RequireStaff({ children }) {
+  const { user } = useAuth();
+  if (user?.role === 'employee') return <Navigate to="/roster" replace />;
+  return children;
+}
+
 function RequireManager({ children }) {
   const { isManager } = useAuth();
-  if (!isManager) return <Navigate to="/" replace />;
+  if (!isManager) return <Navigate to="/roster" replace />;
   return children;
+}
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'employee') return <Navigate to="/roster" replace />;
+  return <OverviewPage />;
 }
 
 function NotFound() {
   return (
     <div className="card panel" style={{ alignItems: 'center', textAlign: 'center', padding: 48 }}>
       <div className="stat-value">404</div>
-      <p className="muted">This page does not exist in the workspace.</p>
-      <a className="btn btn-secondary" href="/">Back to overview</a>
+      <p className="muted">This page does not exist.</p>
+      <a className="btn btn-secondary" href="/">Go home</a>
     </div>
   );
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <UiProvider>
           <Routes>
@@ -66,25 +78,18 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route index element={<OverviewPage />} />
+              <Route index element={<HomeRedirect />} />
               <Route path="roster" element={<RosterPage />} />
-              <Route path="employees" element={<EmployeesPage />} />
-              <Route path="pods" element={<PodsPage />} />
-              <Route path="brands" element={<BrandsPage />} />
-              <Route path="processes" element={<ProcessesPage />} />
-              <Route path="allocations" element={<AllocationsPage />} />
-              <Route path="leave" element={<LeavePage />} />
-              <Route path="coverage" element={<CoveragePage />} />
-              <Route
-                path="simulator"
-                element={
-                  <RequireManager>
-                    <SimulatorPage />
-                  </RequireManager>
-                }
-              />
-              <Route path="reports" element={<ReportsPage />} />
-              <Route path="settings" element={<SettingsPage />} />
+              <Route path="employees" element={<RequireStaff><EmployeesPage /></RequireStaff>} />
+              <Route path="pods" element={<RequireStaff><PodsPage /></RequireStaff>} />
+              <Route path="brands" element={<RequireStaff><BrandsPage /></RequireStaff>} />
+              <Route path="processes" element={<RequireStaff><ProcessesPage /></RequireStaff>} />
+              <Route path="allocations" element={<RequireStaff><AllocationsPage /></RequireStaff>} />
+              <Route path="leave" element={<RequireStaff><LeavePage /></RequireStaff>} />
+              <Route path="coverage" element={<RequireStaff><CoveragePage /></RequireStaff>} />
+              <Route path="simulator" element={<RequireManager><SimulatorPage /></RequireManager>} />
+              <Route path="reports" element={<RequireStaff><ReportsPage /></RequireStaff>} />
+              <Route path="settings" element={<RequireStaff><SettingsPage /></RequireStaff>} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

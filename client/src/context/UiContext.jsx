@@ -3,7 +3,7 @@ import { currentMonth, isMonth } from '../utils/format';
 
 const UiContext = createContext(null);
 
-const STORAGE_KEY = 'rostar.selectedMonth';
+const STORAGE_KEY = 'rostify.selectedMonth';
 
 function initialMonth() {
   try {

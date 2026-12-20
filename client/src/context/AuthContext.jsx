@@ -9,6 +9,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
+    const safety = setTimeout(() => {
+      if (!cancelled) setLoading(false);
+    }, 6000);
+
     api
       .get('/auth/me')
       .then((data) => {
@@ -18,13 +22,16 @@ export function AuthProvider({ children }) {
         if (!cancelled) setUser(null);
       })
       .finally(() => {
+        clearTimeout(safety);
         if (!cancelled) setLoading(false);
       });
+
     const onUnauthorized = () => setUser(null);
-    window.addEventListener('rostar:unauthorized', onUnauthorized);
+    window.addEventListener('rostify:unauthorized', onUnauthorized);
     return () => {
       cancelled = true;
-      window.removeEventListener('rostar:unauthorized', onUnauthorized);
+      clearTimeout(safety);
+      window.removeEventListener('rostify:unauthorized', onUnauthorized);
     };
   }, []);
 
@@ -50,8 +57,9 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isManager: user?.role === 'manager',
+      isEmployee: user?.role === 'employee',
     }),
-    [user, loading, login, logout]
+    [user, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

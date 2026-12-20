@@ -1,8 +1,8 @@
 {
-  "name": "rostar",
+  "name": "rostify",
   "private": true,
   "version": "1.0.0",
-  "description": "RoStar — Smart Roster Management System",
+  "description": "RostIfy — Smart Roster Management System",
   "type": "commonjs",
   "engines": {
     "node": ">=20"

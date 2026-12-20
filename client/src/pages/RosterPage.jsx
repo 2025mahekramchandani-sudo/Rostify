@@ -72,7 +72,7 @@ function describeEntry(entry) {
   return ENTRY_STATUS_LABELS[entry.status] || titleCase(entry.status);
 }
 
-export default function RosterPage() {
+function StaffRosterPage() {
   const { isManager, user } = useAuth();
   const { month, toast } = useUi();
 
@@ -322,7 +322,7 @@ export default function RosterPage() {
   const runExport = async () => {
     setBusy('export');
     try {
-      await downloadExport('roster', { month }, `rostar-roster-${month}.csv`);
+      await downloadExport('roster', { month }, `rostify-roster-${month}.csv`);
       toast.success(`Exported the ${monthLabel(month)} roster to CSV.`);
     } catch (error) {
       toast.error(error.message);
@@ -1649,4 +1649,129 @@ function SuggestionModal({ open, roster, employees, dates, onClose, onCreated, o
       </form>
     </Modal>
   );
+}
+
+
+function MyRosterView() {
+  const { month } = useUi();
+  const { data, loading, error, refetch } = useFetch(() => api.get('/my/roster', { month }), [month]);
+  const days = useMemo(() => monthDatesList(month), [month]);
+  const byDate = useMemo(() => {
+    const map = new Map();
+    for (const entry of data?.entries || []) map.set(entry.date, entry);
+    return map;
+  }, [data]);
+
+  const summary = useMemo(() => {
+    const entries = data?.entries || [];
+    const working = entries.filter((e) => e.status === 'working').length;
+    const off = entries.filter((e) => e.status === 'weekly_off').length;
+    const leave = entries.filter((e) => e.status === 'leave').length;
+    const holiday = entries.filter((e) => e.status === 'holiday').length;
+    return { working, off, leave, holiday, total: entries.length };
+  }, [data]);
+
+  const statusTone = (status) => ({ working: 'success', weekly_off: 'neutral', leave: 'warning', holiday: 'info', unassigned: 'danger' }[status] || 'neutral');
+  const statusLabel = (status) => ({ working: 'Working', weekly_off: 'Weekly off', leave: 'Leave', holiday: 'Holiday', unassigned: 'Unassigned' }[status] || status);
+
+  if (loading && !data) return <Loading label="Loading your roster..." />;
+  if (error) return <ErrorState message={error.message} onRetry={refetch} />;
+
+  const employee = data?.employee;
+  const roster = data?.roster;
+  const state = data?.state;
+
+  return (
+    <div className="page-stack">
+      <div className="page-hero">
+        <div>
+          <p className="eyebrow">My schedule</p>
+          <h2 className="hero-title">{employee?.name || 'My roster'}</h2>
+          <p className="hero-sub">{[employee?.empId, employee?.designation, employee?.podName].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div className="hero-meta">
+          <Badge tone={roster?.status ? (ROSTER_STATUS_TONES[roster.status] || 'neutral') : 'neutral'} dot>
+            {roster ? roster.status + ' v' + roster.version : 'No roster'}
+          </Badge>
+          <span className="muted">{monthLabel(month)}</span>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card"><div className="stat-label">Working days</div><div className="stat-value">{summary.working}</div><div className="stat-sub">Scheduled this month</div></div>
+        <div className="stat-card"><div className="stat-label">Weekly offs</div><div className="stat-value">{summary.off}</div><div className="stat-sub">Rest days</div></div>
+        <div className="stat-card"><div className="stat-label">Leave</div><div className="stat-value">{summary.leave}</div><div className="stat-sub">Approved time away</div></div>
+        <div className="stat-card"><div className="stat-label">Holidays</div><div className="stat-value">{summary.holiday}</div><div className="stat-sub">Calendar holidays</div></div>
+      </div>
+
+      <Panel title="Monthly roster" subtitle={roster ? monthLabel(month) + ' · ' + roster.status + ' version ' + roster.version : monthLabel(month)} icon={CalendarDays}
+        actions={<Button variant="secondary" size="sm" icon={RefreshCw} onClick={refetch}>Refresh</Button>}>
+        {state === 'not_generated' && (
+          <EmptyState icon={CalendarDays} title="Roster not generated yet" text={'There is no roster for ' + monthLabel(month) + ' yet. Please check back after your manager publishes it.'} />
+        )}
+        {state === 'not_assigned' && (
+          <EmptyState icon={CalendarDays} title="No assignments yet" text={'A roster exists for ' + monthLabel(month) + ', but you do not have any assignments in it yet.'} />
+        )}
+        {state === 'ready' && (
+          <div className="roster-calendar-grid">
+            {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d) => <div key={d} className="cal-weekday">{d}</div>)}
+            {(() => {
+              const first = new Date(month + '-01T00:00:00Z').getUTCDay();
+              const cells = [];
+              for (let i = 0; i < first; i++) cells.push(<div key={'pad-' + i} className="cal-cell empty" />);
+              for (const date of days) {
+                const entry = byDate.get(date);
+                const status = entry?.status || 'unassigned';
+                const isToday = date === new Date().toISOString().slice(0,10);
+                cells.push(
+                  <div key={date} className={'cal-cell ' + status + (isToday ? ' today' : '')}>
+                    <div className="cal-cell-top">
+                      <span className="cal-day">{dayNumber(date)}</span>
+                      {isToday && <span className="cal-today-dot" />}
+                    </div>
+                    <div className="cal-status">{statusLabel(status)}</div>
+                    {entry?.process && <div className="cal-process">{entry.process.code || entry.process.name}</div>}
+                    {entry?.brand && <div className="cal-brand">{entry.brand.name || entry.brand.code}</div>}
+                  </div>
+                );
+              }
+              return cells;
+            })()}
+          </div>
+        )}
+      </Panel>
+
+      {state === 'ready' && (
+        <Panel title="Day-by-day details" subtitle="Everything scheduled for you this month">
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Process</th><th>Brand</th><th>Notes</th></tr></thead>
+              <tbody>
+                {days.map((date) => {
+                  const entry = byDate.get(date);
+                  const status = entry?.status || 'unassigned';
+                  return (
+                    <tr key={date}>
+                      <td className="mono">{date}</td>
+                      <td>{dayLabel(date)}</td>
+                      <td><Badge tone={statusTone(status)} dot>{statusLabel(status)}</Badge></td>
+                      <td>{entry?.process?.name || entry?.process?.code || '—'}</td>
+                      <td>{entry?.brand?.name || entry?.brand?.code || '—'}</td>
+                      <td className="muted">{entry?.note || ''}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+export default function RosterPage() {
+  const { user } = useAuth();
+  if (user?.role === 'employee') return <MyRosterView />;
+  return <StaffRosterPage />;
 }

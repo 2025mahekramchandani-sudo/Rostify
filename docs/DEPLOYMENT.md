@@ -34,7 +34,7 @@ cp client/.env.example client/.env
 | `MONGODB_URI_TEST` | `mongodb://127.0.0.1:27017/roster_intelligence_test` | Used only by the test suite; never point at the app database. |
 | `JWT_SECRET` | dev-only fallback | **Must** be a long random string (32+ chars) in production. |
 | `JWT_EXPIRES_IN` | `12h` | JWT and cookie lifetime. |
-| `COOKIE_NAME` | `rostar_session` | httpOnly session cookie name. |
+| `COOKIE_NAME` | `rostify_session` | httpOnly session cookie name. |
 | `CLIENT_URL` | `http://localhost:5173` | Comma-separated allowed web origins for CORS. In a single-origin deployment set it to the public URL (e.g. `https://rostar.onrender.com`). |
 | `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` | `manager@pvn.demo` / `Manager@123` | Seed login. **Override for any shared environment.** |
 | `SEED_LEAD_PASSWORD` | `PodLead@123` | Password for the four seeded pod-lead accounts (`lead.alpha|bravo|charlie|delta@pvn.demo`). |
@@ -139,7 +139,7 @@ rebuild the current/next-month rosters. (Seeded passwords come from
 
 1. Push this repo to GitHub (already done).
 2. Render Dashboard → **New → Blueprint** → pick the repository → Render reads
-   `render.yaml` (`rostar` web service, free plan, build
+   `render.yaml` (`rostify` web service, free plan, build
    `npm run install:all && npm run build`, start `npm start`, health check
    `/api/health`).
 3. Fill the prompted variables:
@@ -183,7 +183,7 @@ Command `npm start` → Health Check Path `/api/health` → add the same env var
    `/api/health`).
 2. **Variables** → add the same values as above: `NODE_ENV=production`,
    `MONGODB_URI`, `JWT_SECRET` (long random string), `CLIENT_URL` (the generated
-   Railway domain, e.g. `https://rostar-production.up.railway.app`), optional
+   Railway domain, e.g. `https://rostify-production.up.railway.app`), optional
    `SEED_*`.
 3. **Settings → Networking → Generate Domain**, then open it and sign in.
 

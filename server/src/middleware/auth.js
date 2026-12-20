@@ -42,8 +42,16 @@ function requireRole(...roles) {
 function canAccessEmployee(user, employee) {
   if (!user) return false;
   if (user.role === 'manager') return true;
+  if (user.role !== 'pod_lead') return false;
   const podId = employee?.pod?._id || employee?.pod;
   return Boolean(podId && user.pod && String(podId) === String(user.pod));
+}
+
+function requireStaff(req, res, next) {
+  if (!['manager', 'pod_lead'].includes(req.user?.role)) {
+    return next(forbidden('This area is not available for employee accounts.'));
+  }
+  return next();
 }
 
 function requireManager(req, res, next) {
@@ -51,4 +59,4 @@ function requireManager(req, res, next) {
   return next();
 }
 
-module.exports = { signToken, requireAuth, requireRole, requireManager, canAccessEmployee, extractToken };
+module.exports = { signToken, requireAuth, requireRole, requireManager, requireStaff, canAccessEmployee, extractToken };
