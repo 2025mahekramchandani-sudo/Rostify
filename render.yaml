@@ -2,8 +2,13 @@
 #
 # One Node web service serves both the REST API and the built React SPA from the
 # same origin (so the httpOnly session cookie just works). MongoDB is NOT
-# provisioned by Render: create a free MongoDB Atlas cluster first and paste its
-# SRV connection string as MONGODB_URI. Full walkthrough: docs/DEPLOYMENT.md §5.
+# provisioned by Render: create a free MongoDB Atlas cluster first and set its
+# connection string as MONGODB_URI. Paste the Atlas string WITH the database name, e.g.
+#   mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority
+# If SRV DNS resolution fails on your network, use Atlas's standard string:
+#   mongodb://user:pass@host-a:27017,host-b:27017,host-c:27017/roster_intelligence?ssl=true&replicaSet=...&authSource=admin&retryWrites=true&w=majority
+# The service will NOT start in production if MONGODB_URI is missing or blank.
+# Full walkthrough: docs/DEPLOYMENT.md §5.
 #
 # Deploy: Render Dashboard → New → Blueprint → pick this repository. Render will
 # prompt for every `sync: false` variable below.
@@ -19,7 +24,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # MongoDB Atlas SRV string, e.g. mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority
+      # MongoDB Atlas connection string (SRV or standard form), with /roster_intelligence in it
       - key: MONGODB_URI
         sync: false
       # Generated once by Render; used to sign session JWTs.

@@ -12,8 +12,26 @@ function required(name, fallback) {
   return value;
 }
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProd = nodeEnv === 'production';
+
+// In production never fall back to the local-dev defaults: fail fast with a
+// clear message instead of silently trying to reach a MongoDB on 127.0.0.1.
+if (isProd) {
+  if (!process.env.MONGODB_URI) {
+    throw new Error(
+      'Missing required environment variable: MONGODB_URI (set it to your MongoDB Atlas connection string)'
+    );
+  }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error(
+      'Missing or too short environment variable: JWT_SECRET (use a random string of at least 32 characters in production)'
+    );
+  }
+}
+
 const env = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   port: Number(process.env.PORT || 4000),
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/roster_intelligence',
   jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret-change-me',
@@ -26,7 +44,7 @@ const env = {
     leadPassword: process.env.SEED_LEAD_PASSWORD || 'PodLead@123',
     force: process.env.SEED_FORCE === 'true',
   },
-  isProd: (process.env.NODE_ENV || 'development') === 'production',
+  isProd,
 };
 
 env.required = required;
