@@ -16,7 +16,7 @@
     "seed": "npm --prefix server run seed --",
     "test": "npm --prefix server test",
     "test:client": "npm --prefix client test",
-    "install:all": "npm install && npm --prefix server install && npm --prefix client install"
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install --include=dev"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

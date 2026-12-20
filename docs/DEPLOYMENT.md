@@ -193,6 +193,10 @@ Command `npm start` → Health Check Path `/api/health` → add the same env var
   (or create new accounts and disable the seeded ones) before sharing widely.
 - **Build/start used by both platforms:** `npm run install:all && npm run build`
   and `npm start`; Node 20+ (from `engines` in `package.json`).
+- **Build-time dev dependencies:** hosting platforms set `NODE_ENV=production`
+  during builds, which makes plain `npm install` skip devDependencies. `npm run
+  install:all` therefore installs the client with `--include=dev` so Vite (a
+  devDependency) is available for `npm run build`.
 
 ### 5.7 Option C — any VM with Nginx
 
