@@ -1,8 +1,10 @@
 # Setup and Deployment Guide
 
-> **Status:** the repository is **deployment-ready** (build, start, env template
-> and single-origin serving verified locally) but it has **not been deployed**
-> to any hosting provider, and no CI/CD pipeline or container image is included.
+> **Status:** the repository is **deployment-ready** (build, start, env templates,
+> production-mode serving and single-origin hosting configs verified locally)
+> but it has **not been deployed** to any hosting provider yet, and no CI/CD
+> pipeline or container image is included. Render and Railway configs
+> (`render.yaml`, `railway.json`) are included for the recommended path.
 
 ## 1. Prerequisites
 
@@ -32,7 +34,7 @@ cp client/.env.example client/.env
 | `JWT_SECRET` | dev-only fallback | **Must** be a long random string (32+ chars) in production. |
 | `JWT_EXPIRES_IN` | `12h` | JWT and cookie lifetime. |
 | `COOKIE_NAME` | `rostar_session` | httpOnly session cookie name. |
-| `CLIENT_URL` | `http://localhost:5173` | Comma-separated allowed web origins for CORS. In a single-origin deployment set it to the public URL (e.g. `https://roster.example.com`). |
+| `CLIENT_URL` | `http://localhost:5173` | Comma-separated allowed web origins for CORS. In a single-origin deployment set it to the public URL (e.g. `https://rostar.onrender.com`). |
 | `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` | `manager@pvn.demo` / `Manager@123` | Seed login. **Override for any shared environment.** |
 | `SEED_LEAD_PASSWORD` | `PodLead@123` | Password for the four seeded pod-lead accounts (`lead.alpha|bravo|charlie|delta@pvn.demo`). |
 | `SEED_FORCE` | `false` | Set `true` once to wipe and rebuild the seeded collections. |
@@ -67,9 +69,9 @@ Seed notes:
   Re-run `npm run seed` if the database is more than a month old.
 - The seed is idempotent: if data already exists it exits without duplicating.
   Use `SEED_FORCE=true npm run seed` (PowerShell: `$env:SEED_FORCE="true"; npm run seed`)
-  to reset seeded collections.
+  or `npm run seed -- --force` on a fresh database to rebuild.
 - If `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` / `SEED_LEAD_PASSWORD` are
-  changed, update `server/.env` consistently and re-seed on a fresh database.
+  changed, update the env consistently and re-seed on a fresh database.
 
 ## 4. Tests and build
 
@@ -79,40 +81,120 @@ npm run test:client  # client: 4 format/date helper tests
 npm run build        # Vite production build → client/dist
 ```
 
-## 5. Production deployment (single origin)
+## 5. Production deployment (single origin — Render / Railway)
 
 The Express server serves `client/dist` and falls back to `index.html` for
 non-`/api` routes (`server/src/app.js`), so the SPA and API share one origin and
-the httpOnly cookie works without cross-site configuration.
+the httpOnly cookie works without cross-site configuration. **No application
+code changes are needed** — Render and Railway both run the existing `npm start`
+process.
 
-1. **Database:** create a MongoDB Atlas cluster (or managed MongoDB), a
-   database user with read/write on `roster_intelligence`, and allow network
-   access from the host (Atlas IP access list; restrict to the server's egress
-   IP where possible).
-2. **Environment:** on the host set `NODE_ENV=production`, a strong
-   `JWT_SECRET`, `MONGODB_URI` (Atlas SRV string), `CLIENT_URL=https://<your-domain>`,
-   and non-default `SEED_*` credentials. Set `PORT` if the platform requires it.
-3. **Build:** run `npm run install:all` then `npm run build` in the build step so
-   `client/dist` exists before the server starts.
-4. **Seed once:** run `npm run seed` (ideally in a release task) against the
-   production database to create the initial rules, org data, users and rosters.
-   Change the seeded passwords immediately via **Settings → User accounts**
-   (or create new accounts and disable the seeded ones).
-5. **Start:** `npm start` (runs `node server/src/server.js`).
-6. **Health check:** `GET /api/health` returns `{"status":"ok","time":"…"}`.
-   Point the platform health check at this path.
-7. **TLS:** terminate HTTPS at the platform load balancer / reverse proxy. In
-   `NODE_ENV=production` the session cookie is `Secure`, so plain HTTP will not
-   keep a login session. Also make sure the proxy forwards `X-Forwarded-*`
-   (the app sets `trust proxy`).
+> **Why not MongoDB on the host?** Local `mongod` only lives on your machine.
+> Hosted platforms need a reachable cloud database, so use **MongoDB Atlas**
+> (free M0 tier is enough for this app) or another managed MongoDB. The web
+> service itself is stateless; all seeded data and rosters live in Atlas.
 
-Typical platform settings (Render/Railway/Fly/VM are all equivalent):
+### 5.1 Database: MongoDB Atlas
 
-- Build command: `npm run install:all && npm run build`
-- Start command: `npm start`
-- Node version: 20+
+1. Create a free account at <https://www.mongodb.com/cloud/atlas> and create an
+   **M0** cluster (pick a region close to the web service, e.g. Singapore/Mumbai).
+2. **Database Access** → add a database user with read/write access
+   (username + password; avoid URL-unsafe characters or URL-encode them).
+3. **Network Access** → allow `0.0.0.0/0` for the demo (Render/Railway egress
+   IPs vary; tighten this once you have fixed egress IPs or use VPC peering).
+4. **Connect → Drivers** → copy the SRV string and add the database name:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority`
 
-Nginx reverse-proxy sketch for a VM:
+### 5.2 Seed the hosted database (once, from your machine)
+
+The seed is date-relative (current month published v1 + next month validated
+draft v1). Point it at Atlas once; the data persists in Atlas for the deployed
+app.
+
+```powershell
+# PowerShell
+$env:MONGODB_URI = "mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority"
+npm run seed -- --force
+```
+
+```bash
+# bash / Git Bash
+MONGODB_URI="mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority" npm run seed -- --force
+```
+
+If months roll over before you share the app, run the same command again to
+rebuild the current/next-month rosters. (Seeded passwords come from
+`SEED_MANAGER_PASSWORD` / `SEED_LEAD_PASSWORD` in `server/.env` or your shell.)
+
+### 5.3 Option A — Render (recommended, free tier available)
+
+**Blueprint (uses `render.yaml`):**
+
+1. Push this repo to GitHub (already done).
+2. Render Dashboard → **New → Blueprint** → pick the repository → Render reads
+   `render.yaml` (`rostar` web service, free plan, build
+   `npm run install:all && npm run build`, start `npm start`, health check
+   `/api/health`).
+3. Fill the prompted variables:
+   - `MONGODB_URI` — the Atlas SRV string from §5.1.
+   - `CLIENT_URL` — the public URL Render gives the service, e.g.
+     `https://rostar.onrender.com` (you can save the blueprint first and add
+     this once the URL is known; same-origin requests work regardless).
+   - `SEED_*` — optional; leave blank to use the documented demo credentials,
+     or set your own.
+   - `JWT_SECRET` is generated by Render (`generateValue: true`).
+4. Deploy, wait for the health check to pass, open the public URL and sign in.
+
+**Manual setup instead of the blueprint:** New → Web Service → repo →
+Runtime **Node** → Build Command `npm run install:all && npm run build` → Start
+Command `npm start` → Health Check Path `/api/health` → add the same env vars
+(`NODE_ENV=production` included).
+
+### 5.4 Option B — Railway
+
+1. Push this repo to GitHub, then Railway → **New Project → Deploy from GitHub
+   repo**. Railway reads `railway.json` (Nixpacks build
+   `npm run install:all && npm run build`, start `npm start`, health check
+   `/api/health`).
+2. **Variables** → add the same values as above: `NODE_ENV=production`,
+   `MONGODB_URI`, `JWT_SECRET` (long random string), `CLIENT_URL` (the generated
+   Railway domain, e.g. `https://rostar-production.up.railway.app`), optional
+   `SEED_*`.
+3. **Settings → Networking → Generate Domain**, then open it and sign in.
+
+### 5.5 Production environment variables (either platform)
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` (enables Helmet CSP and `Secure` cookies) |
+| `MONGODB_URI` | Atlas SRV string with database `roster_intelligence` |
+| `JWT_SECRET` | Long random string (32+ chars) |
+| `JWT_EXPIRES_IN` | `12h` (optional) |
+| `CLIENT_URL` | Public URL of the service, e.g. `https://rostar.onrender.com` |
+| `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` / `SEED_LEAD_PASSWORD` | Optional; only if you want non-default seeded logins |
+| `PORT` | Usually injected by the platform; defaults to `4000` |
+
+`SEED_FORCE` is only needed for re-seeding and should stay unset in production.
+
+### 5.6 Platform notes
+
+- **Free-tier sleeping:** Render's free web service spins down after ~15
+  minutes of inactivity; the first request afterwards can take 30–60 seconds.
+  Open the URL once before a demo/interview, or use a paid instance.
+- **TLS:** both platforms terminate HTTPS for you. In `NODE_ENV=production` the
+  session cookie is `Secure`, so plain HTTP would not keep a login session —
+  always use the HTTPS URL. `trust proxy` is already set for the platform proxy.
+- **Health check:** `GET /api/health` returns `{"status":"ok","time":"…"}`.
+- **Release task / re-seed:** free tiers don't include shell access; re-run the
+  local seed command from §5.2 whenever the dataset month should advance. On
+  paid plans you can run `npm run seed -- --force` in a pre-deploy command or
+  shell.
+- **Credentials:** change the seeded passwords via **Settings → User accounts**
+  (or create new accounts and disable the seeded ones) before sharing widely.
+- **Build/start used by both platforms:** `npm run install:all && npm run build`
+  and `npm start`; Node 20+ (from `engines` in `package.json`).
+
+### 5.7 Option C — any VM with Nginx
 
 ```nginx
 server {
@@ -137,7 +219,9 @@ If the SPA is hosted on a static CDN and the API elsewhere:
   multiple), so credentialed CORS allows it.
 - The client fetch wrapper uses `credentials: 'include'`; the session cookie is
   `SameSite=Lax`, so the client and API should be same-site (subdomains of the
-  same registrable domain) over HTTPS.
+  same registrable domain) over HTTPS. A different-site split (e.g. a Vercel
+  SPA calling a Render API) will not send the cookie without changing the cookie
+  to `SameSite=None; Secure`.
 
 ## 7. Operations notes
 
@@ -155,10 +239,14 @@ If the SPA is hosted on a static CDN and the API elsewhere:
 
 - [x] `npm run build` succeeds and `npm start` serves the SPA + API on one port
 - [x] `GET /api/health` returns 200
+- [x] Production mode (`NODE_ENV=production`) verified locally — Helmet CSP,
+      `Secure` session cookie, login and SPA all work
 - [x] `.env.example` files cover every variable used by the code
 - [x] Secrets are read from environment variables (no hardcoded connection strings)
 - [x] Seed is idempotent and credentials are env-driven
 - [x] Production cookie/CORS/Helmet settings exist in code
+- [x] Render Blueprint (`render.yaml`) and Railway config (`railway.json`) committed
+- [ ] MongoDB Atlas cluster created and seeded — **operator task**
 - [ ] Actual hosting provisioned and deployed — **not done**
 - [ ] Live domain, HTTPS certificate and uptime monitoring — **not done**
 - [ ] Rotated production credentials and backup schedule — **operator task**

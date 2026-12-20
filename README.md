@@ -640,7 +640,7 @@ queries their own pod, and manager views stay organisation-wide.
 | Browser walkthrough | Verified in the built-in Chromium browser (800×600 CSS px viewport): login, all 12 modules as manager, pod-lead walkthrough, roster day editor on draft vs read-only published, coverage heatmap cell detail, simulator create/result/discard, leave impact modal, reports CSV download, audit row expansion, settings rules + user modal, off-canvas navigation drawer. Desktop 1440px layout checked via a same-origin iframe capture. |
 | Defects found & fixed during verification | (1) Simulator create returned `scenario.id` where the client expected `_id`, breaking discard → fixed. (2) Pod-lead dashboard computed coverage over all organisation processes while counting only pod entries (36.7% instead of 100%) → coverage context is now pod-scoped, locked with new test assertions. |
 | Not verified visually | Physical mobile widths below 720px (e.g. 375px), other browsers (Firefox/Safari), and CSV file contents opened in a spreadsheet app. There is no checked-in E2E browser suite. |
-| Deployment | **Not deployed.** Deployment-ready with `.env.example` files, production start script, Helmet/CORS/Secure-cookie handling and a guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). No CI/CD, Dockerfile or hosting configured yet. |
+| Deployment | **Not deployed yet.** Single-origin hosting is ready: `render.yaml` (Render Blueprint) and `railway.json` (Railway) run the existing build/start against an external MongoDB, and `NODE_ENV=production` was verified locally (Helmet CSP, `Secure` cookie, login and SPA serving). Step-by-step guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). No CI/CD or Dockerfile included. |
 
 ---
 
@@ -651,7 +651,7 @@ What the brief asks for, and where this repo stands:
 | Submission item | Status |
 | --- | --- |
 | GitHub repository (source, README, setup, `.env.example`) | [github.com/Un-void/RoStar](https://github.com/Un-void/RoStar) |
-| Working application URL | **Not deployed yet** — runs locally via `npm run dev` or `npm start`; deployment steps are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). |
+| Working application URL | **Not deployed yet** — runs locally via `npm run dev` or `npm start`. Render (`render.yaml`) and Railway (`railway.json`) configs plus a MongoDB Atlas guide are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). |
 | Demo video (3–5 min: roster generation, different brand schedules, conflict detection, handling a change) | Script ready in [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md); **not recorded yet**. |
 | Approach note | [Approach note](#approach-note) above (plus the 8 answers). |
 | LinkedIn profile | Add your profile link in the submission email. |

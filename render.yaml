@@ -1,0 +1,40 @@
+# Render Blueprint — single-origin RoStar web service.
+#
+# One Node web service serves both the REST API and the built React SPA from the
+# same origin (so the httpOnly session cookie just works). MongoDB is NOT
+# provisioned by Render: create a free MongoDB Atlas cluster first and paste its
+# SRV connection string as MONGODB_URI. Full walkthrough: docs/DEPLOYMENT.md §5.
+#
+# Deploy: Render Dashboard → New → Blueprint → pick this repository. Render will
+# prompt for every `sync: false` variable below.
+services:
+  - type: web
+    name: rostar
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # MongoDB Atlas SRV string, e.g. mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/roster_intelligence?retryWrites=true&w=majority
+      - key: MONGODB_URI
+        sync: false
+      # Generated once by Render; used to sign session JWTs.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      # Public URL of this service once created, e.g. https://rostar.onrender.com
+      # (same-origin requests don't need CORS, but keep this set correctly).
+      - key: CLIENT_URL
+        sync: false
+      # Only needed if you seed through Render; local seeding uses server/.env.
+      - key: SEED_MANAGER_EMAIL
+        sync: false
+      - key: SEED_MANAGER_PASSWORD
+        sync: false
+      - key: SEED_LEAD_PASSWORD
+        sync: false
