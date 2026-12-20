@@ -1,12 +1,12 @@
-# RostIfy — Smart Roster Management System
+﻿# RostIfy â€” Smart Roster Management System
 
-RostIfy is a monthly workforce roster app for pod-based operations teams. It helps plan who works on what, when, across brands and processes — with clear rules, explainable coverage, and safe what-if changes.
+RostIfy is a monthly workforce roster app for pod-based operations teams. It helps plan who works on what, when, across brands and processes â€” with clear rules, explainable coverage, and safe what-if changes.
 
 The app is built as a React + Vite frontend and an Express + MongoDB API. Scheduling, validation, coverage, and simulation logic live on the server (`server/src/services/**`), so the UI stays simple and the rules stay testable.
 
-> **Status:** working app with automated tests, production build verified, and a live deployment at **[rostar.onrender.com](https://rostar.onrender.com/)** (Render + MongoDB Atlas). The free instance may take 30–60 seconds to wake up after idle time.
+> **Status:** working app with automated tests, production build verified, and a live deployment at **[<your-render-service>.onrender.com](https://<your-render-service>.onrender.com/)** (Render + MongoDB Atlas). The free instance may take 30â€“60 seconds to wake up after idle time.
 
-**Live app:** [https://rostar.onrender.com/](https://rostar.onrender.com/)  
+**Live app:** [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/)  
 **Repository:** [https://github.com/2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify)
 
 ---
@@ -76,7 +76,7 @@ Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/SCHEDULING.md`](
 
 ---
 
-## Tell us how you think — the 8 questions
+## Tell us how you think â€” the 8 questions
 
 ### 1. How did you model employees, brands, processes, pods, and their relationships?
 
@@ -87,28 +87,28 @@ Short version: separate MongoDB collections linked by references, with a join co
 The manager picks a month and hits **Generate draft** (`POST /api/rosters/generate`).
 Behind that call, `roster.service` drives the engine:
 
-1. **Load the context** — active employees, allocations valid on each date,
+1. **Load the context** â€” active employees, allocations valid on each date,
    brand and process calendars, public holidays, approved leave, availability
    overrides and the operating rules.
-2. **Expand requirements** — for every date and every active process, if the
+2. **Expand requirements** â€” for every date and every active process, if the
    brand calendar is open, the process calendar is open and no holiday applies,
    the process needs `minStaffing` (or the `minStaffingByDay` override) people.
-3. **Plan weekly offs first** — one off per full ISO week inside the month, on
+3. **Plan weekly offs first** â€” one off per full ISO week inside the month, on
    the employee's preferred weekday if that's safe, otherwise a fallback day
    that doesn't drop any requirement they can cover below headcount. If no safe
    day exists, the off is skipped, an engine note is recorded and validation
    raises `weekly_off_gap`.
-4. **Fill the open shifts** — most-constrained requirement first (fewest
+4. **Fill the open shifts** â€” most-constrained requirement first (fewest
    eligible candidates), then by date and process code. For each shift, only
    employees who pass *every* hard check are considered; the best score wins
-   (`monthlyUnits + 0.5 × todayUnits + 1.5 × sameProcessCount − 6 ×
+   (`monthlyUnits + 0.5 Ã— todayUnits + 1.5 Ã— sameProcessCount âˆ’ 6 Ã—
    preferredProcess`), with `empId` as the tie-break.
-5. **Try a limited reassignment** — if a shift is still empty, the engine may
+5. **Try a limited reassignment** â€” if a shift is still empty, the engine may
    pull an eligible employee off another process where they're surplus that
    day, as long as nothing else breaks.
-6. **Write entries** — one `RosterEntry` per employee per day: `working` (with
+6. **Write entries** â€” one `RosterEntry` per employee per day: `working` (with
    brand, process, units), `weekly_off`, `leave`, `holiday` or `unassigned`.
-7. **Validate and measure coverage** — `validation.service` scans the saved
+7. **Validate and measure coverage** â€” `validation.service` scans the saved
    entries and context for critical, warning and info conflicts;
    `coverage.service` counts required vs filled shifts per process/day. The
    summary (`coveragePct`, `requiredShifts`, `filledShifts`, `critical`,
@@ -123,11 +123,11 @@ come out at 100% (991/991 and 931/931) with zero critical conflicts.
 
 ### 3. How did you handle the difference between single-resource brands and brands with multiple employees?
 
-There isn't a separate "single-resource scheduler" — it falls out of how
+There isn't a separate "single-resource scheduler" â€” it falls out of how
 allocations are set up. `Brand.resourceModel` is mostly a label for the UI and
 reporting; the engine just looks at who is allocated.
 
-The manager controls the pattern entirely in **Resource Allocation** — adding,
+The manager controls the pattern entirely in **Resource Allocation** â€” adding,
 removing or moving an allocation revalidates open rosters immediately.
 
 ### 4. What happens when an employee manages all processes for a brand but is unavailable on a required working day?
@@ -135,29 +135,29 @@ removing or moving an allocation revalidates open rosters immediately.
 Say Saffron Thread's only owner asks for leave on a working day, or the manager
 records an availability override for them:
 
-- **Leave request** — before anyone approves it, **Impact** shows what would
+- **Leave request** â€” before anyone approves it, **Impact** shows what would
   happen: assignments removed, gaps created, affected dates/processes and
   suggested backups. When it's approved, comp-off is consumed if it's a Comp Off
   leave, affected month rosters are revalidated on the spot, and the approval
   returns any open critical conflicts touching that window.
-- **What the manager sees** — a critical `coverage_gap` (or `no_coverage` if
+- **What the manager sees** â€” a critical `coverage_gap` (or `no_coverage` if
   it drops to zero) on the affected process/day, with the requirement, who is
   counted, a plain-English explanation and a suggestion listing eligible
   backups with free capacity. Because the person is also on leave, validation
   flags `leave_conflict` for any day they were still assigned. The roster was
-  not silently rewritten — the old assignment is now a visible problem.
-- **How it gets fixed** — the manager picks the fix, and the app helps with each:
-  1. **Simulator** — run the same leave/unavailability as a what-if on the base
+  not silently rewritten â€” the old assignment is now a visible problem.
+- **How it gets fixed** â€” the manager picks the fix, and the app helps with each:
+  1. **Simulator** â€” run the same leave/unavailability as a what-if on the base
      roster. It rebuilds only the affected dates, shows the coverage delta, new
      conflicts and recommendations ("Add a backup resource for CS" + named
      candidates), and **Apply as new draft** creates a fresh validated draft
      version while leaving the original roster untouched.
-  2. **Manual edit** — in a draft, open the day cell, remove the old entry and
+  2. **Manual edit** â€” in a draft, open the day cell, remove the old entry and
      assign an eligible backup, save, and the whole roster revalidates.
-  3. **Change the setup** — add an allocation for a cross-skilled peer (which
+  3. **Change the setup** â€” add an allocation for a cross-skilled peer (which
      revalidates open rosters), or adjust minimum staffing if the requirement
      itself was wrong.
-  4. **Can't be fixed?** — the gap stays critical and publishing is blocked
+  4. **Can't be fixed?** â€” the gap stays critical and publishing is blocked
      under the default policy, so it can't be quietly ignored.
 
 ### 5. How does your system handle conflicting requirements or insufficient staffing?
@@ -165,24 +165,24 @@ records an availability override for them:
 By splitting hard constraints from soft preferences, and never letting the soft
 side override the hard side.
 
-- **Hard constraints** — active employee, not on leave, available that day,
+- **Hard constraints** â€” active employee, not on leave, available that day,
   valid active allocation for that process on that date, has every required
   skill when `requireSkillMatch` is on, daily workload capacity not exceeded, no
   overlapping shift or duplicate process/day, not on a planned weekly off.
   These are checked before a candidate is even scored.
-- **Soft preferences** — even monthly workload, not stacking too much on one
+- **Soft preferences** â€” even monthly workload, not stacking too much on one
   day, preferred processes, familiar processes. These only affect the candidate
   score, so they break ties among valid choices and never create an invalid one.
-- **If nothing feasible exists** — the shift is left unsatisfied and recorded as
+- **If nothing feasible exists** â€” the shift is left unsatisfied and recorded as
   a critical conflict (`no_coverage` or `coverage_gap`) with the requirement,
   the assigned vs required count, a human explanation and a backup suggestion.
   The engine never invents an invalid assignment to make the number look good.
-- **Severity decides what happens next** — critical conflicts block publishing
+- **Severity decides what happens next** â€” critical conflicts block publishing
   (when the policy switch is on), warnings need a human look, info is advisory.
   Every conflict carries a stable key so acknowledging one as manager survives
   later revalidations; acknowledging doesn't hide the coverage numbers, it just
   records that a human has seen it.
-- **Tools to resolve** — the simulator lets you test a what-if before
+- **Tools to resolve** â€” the simulator lets you test a what-if before
   committing, backup recommendations name eligible peers with free capacity,
   the leave impact preview shows the damage before approval, and manual day
   edits in a draft revalidate immediately.
@@ -211,18 +211,18 @@ side override the hard side.
   simulation.
 - Creating/editing users, pods, brands, processes and holidays.
 
-The mechanical parts — coverage arithmetic, fairness, spotting
-every gap consistently — are where humans make mistakes and where a computer is
-both faster and more honest. The judgement calls — approving someone's leave,
+The mechanical parts â€” coverage arithmetic, fairness, spotting
+every gap consistently â€” are where humans make mistakes and where a computer is
+both faster and more honest. The judgement calls â€” approving someone's leave,
 telling a client who will cover their account, publishing a schedule people
-will rely on — need context the data doesn't have and a person accountable for
+will rely on â€” need context the data doesn't have and a person accountable for
 the call. I also chose a deterministic, explainable scheduler over an opaque AI
 one for the same reason: when a manager asks "why is this shift uncovered?", the
 app can point at the exact hard constraint that blocked each candidate.
 
 ### 7. If the company doubled its team and brand count, what would you change about your solution?
 
-At 64 people and 36 brands, nothing structural needs to change — org setup is
+At 64 people and 36 brands, nothing structural needs to change â€” org setup is
 all data and the seeded 32-person month generates in a single request without
 breaking a sweat. If it kept growing (hundreds of people, hundreds of brands),
 this is what I'd change, in order:
@@ -272,10 +272,10 @@ queries their own pod, and manager views stay organisation-wide.
 | Item | Link |
 | --- | --- |
 | GitHub repository | [2025mahekramchandani-sudo/Rostify](https://github.com/2025mahekramchandani-sudo/Rostify) |
-| Live app | [https://rostar.onrender.com/](https://rostar.onrender.com/) |
-| Demo video | [RostIfy_Demo.mp4 — Google Drive](https://drive.google.com/file/d/12cWY4ytLaHZ4gsysS3e7BvHfNlP8Bx08/view?usp=sharing) |
+| Live app | [https://<your-render-service>.onrender.com/](https://<your-render-service>.onrender.com/) |
+| Demo video | [RostIfy_Demo.mp4 â€” Google Drive](https://drive.google.com/file/d/12cWY4ytLaHZ4gsysS3e7BvHfNlP8Bx08/view?usp=sharing) |
 | Approach note | [Approach note](#approach-note) (and the 8 answers above) |
-| LinkedIn | [Pavan Wagh — LinkedIn](https://www.linkedin.com/in/pavan-wagh-0bb420329/) |
+| LinkedIn | [Pavan Wagh â€” LinkedIn](https://www.linkedin.com/in/pavan-wagh-0bb420329/) |
 
 ---
 
@@ -288,3 +288,4 @@ queries their own pod, and manager views stay organisation-wide.
 - [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)
 - [`docs/PLAN.md`](docs/PLAN.md)
 - [`AGENTS.md`](AGENTS.md)
+

@@ -32,7 +32,7 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 12h
-      # Public URL of this service once created, e.g. https://rostar.onrender.com
+      # Public URL of this service once created, e.g. https://<your-render-service>.onrender.com
       # (same-origin requests don't need CORS, but keep this set correctly).
       - key: CLIENT_URL
         sync: false
