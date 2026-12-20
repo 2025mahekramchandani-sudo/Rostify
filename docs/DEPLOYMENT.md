@@ -1,10 +1,11 @@
 # Setup and Deployment Guide
 
-> **Status:** the repository is **deployment-ready** (build, start, env templates,
-> production-mode serving and single-origin hosting configs verified locally)
-> but it has **not been deployed** to any hosting provider yet, and no CI/CD
-> pipeline or container image is included. Render and Railway configs
-> (`render.yaml`, `railway.json`) are included for the recommended path.
+> **Status:** **deployed** at [https://rostar.onrender.com/](https://rostar.onrender.com/)
+> on Render's free web service (single origin) with MongoDB Atlas M0, and
+> verified live (health, SPA, deep link, production cookie, login, dashboard).
+> Render and Railway configs (`render.yaml`, `railway.json`) are included, and
+> the Render deploys are triggered from `main`. No CI/CD pipeline or container
+> image is included.
 
 ## 1. Prerequisites
 
@@ -286,7 +287,9 @@ If the SPA is hosted on a static CDN and the API elsewhere:
 - [x] Seed is idempotent and credentials are env-driven
 - [x] Production cookie/CORS/Helmet settings exist in code
 - [x] Render Blueprint (`render.yaml`) and Railway config (`railway.json`) committed
-- [ ] MongoDB Atlas cluster created and seeded — **operator task**
-- [ ] Actual hosting provisioned and deployed — **not done**
-- [ ] Live domain, HTTPS certificate and uptime monitoring — **not done**
-- [ ] Rotated production credentials and backup schedule — **operator task**
+- [x] MongoDB Atlas cluster created and seeded (`roster_intelligence`)
+- [x] Actual hosting provisioned and deployed — Render free web service,
+      [https://rostar.onrender.com/](https://rostar.onrender.com/)
+- [x] Live HTTPS URL verified (health 200, SPA deep links, login, dashboard data)
+- [ ] Uptime monitoring — **not set up** (free tier sleeps after ~15 min idle)
+- [ ] Rotated production credentials and backup schedule — **operator task** (Atlas password was shared in chat during setup; rotate it in Atlas → Database Access and update `MONGODB_URI` in Render → Environment)

@@ -10,11 +10,14 @@ It's built as two packages: a React + Vite frontend and an Express + MongoDB RES
 API. All the scheduling brain lives in the backend services, so the UI stays thin
 and the rules are testable.
 
-> **Honest status:** built, 85 automated tests passing, production build verified
-> and walked through in Chromium at tablet and desktop widths. **Not deployed
-> yet** (no public URL), and no demo video recorded — see
-> [Verification & limitations](#verification--limitations).
+> **Honest status:** built, 85 automated tests passing, production build verified,
+> walked through in Chromium at tablet and desktop widths, and deployed at
+> **[rostar.onrender.com](https://rostar.onrender.com/)** (Render free web
+> service + MongoDB Atlas M0). The free instance sleeps after ~15 minutes idle,
+> so the first load afterwards can take 30–60 seconds. The demo video is not
+> recorded yet — see [Verification & limitations](#verification--limitations).
 
+**Live app:** [https://rostar.onrender.com/](https://rostar.onrender.com/)  
 **Repository:** [github.com/Un-void/RoStar](https://github.com/Un-void/RoStar)
 
 ---
@@ -640,7 +643,8 @@ queries their own pod, and manager views stay organisation-wide.
 | Browser walkthrough | Verified in the built-in Chromium browser (800×600 CSS px viewport): login, all 12 modules as manager, pod-lead walkthrough, roster day editor on draft vs read-only published, coverage heatmap cell detail, simulator create/result/discard, leave impact modal, reports CSV download, audit row expansion, settings rules + user modal, off-canvas navigation drawer. Desktop 1440px layout checked via a same-origin iframe capture. |
 | Defects found & fixed during verification | (1) Simulator create returned `scenario.id` where the client expected `_id`, breaking discard → fixed. (2) Pod-lead dashboard computed coverage over all organisation processes while counting only pod entries (36.7% instead of 100%) → coverage context is now pod-scoped, locked with new test assertions. |
 | Not verified visually | Physical mobile widths below 720px (e.g. 375px), other browsers (Firefox/Safari), and CSV file contents opened in a spreadsheet app. There is no checked-in E2E browser suite. |
-| Deployment | **Not deployed yet.** Single-origin hosting is ready: `render.yaml` (Render Blueprint) and `railway.json` (Railway) run the existing build/start against an external MongoDB, and `NODE_ENV=production` was verified locally (Helmet CSP, `Secure` cookie, login and SPA serving). Step-by-step guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). No CI/CD or Dockerfile included. |
+| Live deployment | **Deployed on Render** (free web service, single origin) with **MongoDB Atlas M0** at [https://rostar.onrender.com/](https://rostar.onrender.com/). Verified live on 20 Dec 2026: `/api/health` 200, `/` and deep link `/roster` return the SPA (200), Helmet CSP active, login with the manager demo account works (`HttpOnly; Secure; SameSite=Lax` cookie), dashboard shows 32 active employees and the Dec 2026 published v1 roster at 991/991 shifts (100% coverage). Free tier spins down after ~15 min idle, so first load can take 30–60 s. |
+| Deployment config | Single-origin hosting is set up with `render.yaml` (Render Blueprint) and `railway.json` (Railway); `NODE_ENV=production` was also verified locally. Step-by-step guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). No CI/CD or Dockerfile included. Seed data is date-relative: if the month rolls over, re-seed Atlas from your machine (`npm run seed -- --force` with `MONGODB_URI` set to Atlas). |
 
 ---
 
@@ -651,7 +655,7 @@ What the brief asks for, and where this repo stands:
 | Submission item | Status |
 | --- | --- |
 | GitHub repository (source, README, setup, `.env.example`) | [github.com/Un-void/RoStar](https://github.com/Un-void/RoStar) |
-| Working application URL | **Not deployed yet** — runs locally via `npm run dev` or `npm start`. Render (`render.yaml`) and Railway (`railway.json`) configs plus a MongoDB Atlas guide are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). |
+| Working application URL | **[https://rostar.onrender.com/](https://rostar.onrender.com/)** — Render free web service + MongoDB Atlas M0. Sign in as `manager@pvn.demo / Manager@123` or `lead.alpha@pvn.demo / PodLead@123`. First load after idle can take 30–60 s while the free instance wakes up. |
 | Demo video (3–5 min: roster generation, different brand schedules, conflict detection, handling a change) | Script ready in [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md); **not recorded yet**. |
 | Approach note | [Approach note](#approach-note) above (plus the 8 answers). |
 | LinkedIn profile | Add your profile link in the submission email. |
