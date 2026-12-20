@@ -38,8 +38,11 @@ Click the **Meera Raghavan · manager@pvn.demo** quick-fill card, then **Sign in
 Open **Roster**.
 
 > "Five views — calendar, by employee, by process, by day, and issues. Each cell is
-> one person's day; CS, ACC and RET are process codes, WO is a weekly off. Published
-> rosters are immutable snapshots, so this one is read-only."
+> one person's day; CS, ACC and RET are process codes, WO is a weekly off. Brands
+> have their own calendars too — Indigo Ink runs Mon–Fri, Rasoi Rituals runs Tue–Sun,
+> and Nimbu & Co is open all seven days including public holidays — so not everyone
+> follows the same week. Published rosters are immutable snapshots, so this one is
+> read-only."
 
 Switch the month to **January 2027** (draft).
 
