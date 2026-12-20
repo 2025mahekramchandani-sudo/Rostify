@@ -9,12 +9,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const safety = setTimeout(() => {
-      if (!cancelled) setLoading(false);
-    }, 6000);
+      if (!cancelled) {
+        controller.abort();
+        setLoading(false);
+      }
+    }, 8000);
 
     api
-      .get('/auth/me')
+      .get('/auth/me', undefined, controller.signal)
       .then((data) => {
         if (!cancelled) setUser(data.user);
       })
@@ -31,6 +35,7 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true;
       clearTimeout(safety);
+      controller.abort();
       window.removeEventListener('rostify:unauthorized', onUnauthorized);
     };
   }, []);

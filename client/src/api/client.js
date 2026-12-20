@@ -16,22 +16,37 @@ function queryString(params) {
  * opts in to credentials so the browser sends it. 401 responses broadcast an
  * event that the auth provider listens to for session expiry.
  */
-export async function request(path, { method = 'GET', body, params, signal } = {}) {
+export async function request(path, { method = 'GET', body, params, signal, timeoutMs = 15000 } = {}) {
   const url = `${BASE}${path}${queryString(params)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('Request timed out')), timeoutMs);
+  const onAbort = () => controller.abort(signal?.reason);
+  if (signal) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
   let response;
   try {
     response = await fetch(url, {
       method,
       credentials: 'include',
-      signal,
+      signal: controller.signal,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (networkError) {
-    if (networkError.name === 'AbortError') throw networkError;
+    if (networkError.name === 'AbortError') {
+      const error = new Error(signal?.aborted ? 'Request was cancelled.' : 'The server took too long to respond. Please try again.');
+      error.status = 0;
+      error.name = 'AbortError';
+      throw error;
+    }
     const error = new Error('Cannot reach the API server. Check that it is running and try again.');
     error.status = 0;
     throw error;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
   }
 
   const contentType = response.headers.get('content-type') || '';
