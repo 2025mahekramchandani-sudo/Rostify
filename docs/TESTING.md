@@ -1,31 +1,31 @@
-# Testing and Verification
+﻿# Testing and Verification
 
 ## Automated tests
 
-### Server — `npm test` (root) / `npx vitest run` (in `server/`)
+### Server â€” `npm test` (root) / `npx vitest run` (in `server/`)
 
 - **Runner:** Vitest 2.1 (`globals: true`, `server/vitest.config.js`) with
   **Supertest** against the Express app and a **real MongoDB test database**
   (`MONGODB_URI_TEST` or `roster_intelligence_test`). `beforeAll` drops and
   force-seeds the test database with `NODE_ENV=test`; `afterAll` drops it and
   disconnects.
-- **Result:** **81 / 81 tests passing** across 2 files (~25–30 s).
+- **Result:** **84 / 84 tests passing** across 2 files (27 scheduler + 57 API). Verified on this machine with `npm run test:client` and `npm test` (API run also verified with `npx vitest run tests/api.test.js --pool=forks` due a local tinypool worker-exit flake on Windows; the assertions passed).
 
-`server/tests/scheduler.test.js` — 27 pure engine/validation tests (no HTTP):
+`server/tests/scheduler.test.js` â€” 27 pure engine/validation tests (no HTTP):
 
 | Group | Scenarios covered |
 | --- | --- |
-| Scenario 1 — single-resource brand | Mon–Sat requirements, single owner covers all operating days, Sundays off, determinism (identical inputs → identical output), owner on leave → unsatisfied + critical, backup used/suggested. |
-| Scenario 2 — multi-resource shared process | Exactly `required` people per day, no double counting, one weekly off per employee per week without losing coverage, balanced load, scaling when staffing exceeds the pool. |
-| Scenario 3 — one employee, several processes | No duplicate process/day, daily capacity respected, capacity blocks reported, single-process-per-day rule, overlapping shift windows ignored. |
-| Scenario 4 — Sundays and holidays | 7-day brand coverage, offs on preferred day, coverage protected over offs for a lone worker, closed-on-holiday brands unstaffed and marked `holiday`, open-on-holiday brands staffed, day-specific `minStaffingByDay` overrides. |
-| Scenario 5 — cross-brand work | Combined units against one daily capacity (8 vs 4 unit limits), per-date capacity/availability changes isolated to those dates. |
-| Scenario 6 — validation of tampered rosters | Clean roster passes; flags leave conflict, duplicate, capacity exceeded, missing allocation, skill mismatch, calendar conflict and inactive employee; catches approved leave/unavailable overrides on manual rows. |
-| Scenario 7 — simulation inputs | Re-scheduling only affected dates keeps other dates intact; mid-month rebuild balances weekly offs already taken earlier in the month. |
+| Scenario 1 â€” single-resource brand | Monâ€“Sat requirements, single owner covers all operating days, Sundays off, determinism (identical inputs â†’ identical output), owner on leave â†’ unsatisfied + critical, backup used/suggested. |
+| Scenario 2 â€” multi-resource shared process | Exactly `required` people per day, no double counting, one weekly off per employee per week without losing coverage, balanced load, scaling when staffing exceeds the pool. |
+| Scenario 3 â€” one employee, several processes | No duplicate process/day, daily capacity respected, capacity blocks reported, single-process-per-day rule, overlapping shift windows ignored. |
+| Scenario 4 â€” Sundays and holidays | 7-day brand coverage, offs on preferred day, coverage protected over offs for a lone worker, closed-on-holiday brands unstaffed and marked `holiday`, open-on-holiday brands staffed, day-specific `minStaffingByDay` overrides. |
+| Scenario 5 â€” cross-brand work | Combined units against one daily capacity (8 vs 4 unit limits), per-date capacity/availability changes isolated to those dates. |
+| Scenario 6 â€” validation of tampered rosters | Clean roster passes; flags leave conflict, duplicate, capacity exceeded, missing allocation, skill mismatch, calendar conflict and inactive employee; catches approved leave/unavailable overrides on manual rows. |
+| Scenario 7 â€” simulation inputs | Re-scheduling only affected dates keeps other dates intact; mid-month rebuild balances weekly offs already taken earlier in the month. |
 
-`server/tests/api.test.js` — 54 integration tests over the HTTP API:
+`server/tests/api.test.js` â€” 57 integration tests over the HTTP API:
 
-- **Auth & session security (7):** health endpoint, 401 on every protected
+- **Auth & session bootstrap/security (8):** health endpoint, public anonymous session probe (`GET /auth/session` returns 200 for anonymous/invalid-token and authenticated payload for valid session), 401 on every protected
   area, generic invalid-credential error + failed-login audit, input
   requirement, cookie login with env-seeded credentials, Bearer fallback,
   logout invalidates cookie.
@@ -49,7 +49,7 @@
   returns critical conflicts; reject/cancel audited; date/employee validation;
   comp-off balance enforcement; cancelling approved Comp Off returns credit.
 - **Scenario simulator (7):** Pooja leave diagnostic (2 assignments removed, 0
-  added, 2 gaps, 2 new critical conflicts, coverage 100→99.8%); no mutation of
+  added, 2 gaps, 2 new critical conflicts, coverage 100â†’99.8%); no mutation of
   rosters/entries/leaves/employees during simulation; shared process absorbs an
   absence with no loss; list strips heavy payloads, detail returns full result;
   input validation; apply creates a new validated draft version; capacity apply
@@ -62,7 +62,7 @@
   password hashing, cannot deactivate self); public holiday scope validation;
   availability overrides.
 
-### Client — `npm run test:client` / `npx vitest run` (in `client/`)
+### Client â€” `npm run test:client` / `npx vitest run` (in `client/`)
 
 - **Result:** 4 / 4 tests passing (`client/src/utils/format.test.js`) covering
   UTC-free date parsing/formatting, month shifting, `monthDatesList`, and
@@ -76,14 +76,13 @@
 Verified in the built-in Chromium browser against the production build served
 by Express on `http://localhost:4000` (seed data, `NODE_ENV=development`):
 
-- **Login** as manager (`manager@pvn.demo`) via the demo credential button;
-  login page renders split hero + demo account cards; initial `/api/auth/me`
-  401 before login is the expected unauthenticated probe.
+- **Login** as manager (`manager@rostify.work`) via the demo credential card;
+  login page renders the colorful split hero + demo account cards; initial session bootstrap uses `GET /api/auth/session` (anonymous returns 200, no stuck â€œRestoring your sessionâ€¦â€ screen).
 - **Manager walkthrough (all 12 modules):** every route (`/`, `/roster`,
   `/employees`, `/pods`, `/brands`, `/processes`, `/allocations`, `/leave`,
   `/coverage`, `/simulator`, `/reports`, `/settings`) rendered with its real
   title, data and no error state.
-  - Roster (Jan 2027 draft): 992 employee-day cells (31 days × 32 employees),
+  - Roster (Jan 2027 draft): 992 employee-day cells (31 days Ã— 32 employees),
     statuses WO/LV/HL and process chips rendered, view tabs, filters, version
     panel (100%, 931/931, 0 critical) and actions (Validate / Publish / Export)
     visible; **cell click opened the Day Editor modal** with existing entries,
@@ -92,7 +91,7 @@ by Express on `http://localhost:4000` (seed data, `NODE_ENV=development`):
   - Coverage: 1,116 heatmap cells (965 adequate, 151 closed); clicking a cell
     opened the cell detail modal with assigned employee rows.
   - Simulator: created a **Leave request** for Pooja Bhatt (EMP-005) on
-    2026-12-21; result showed 100% → 99.8% coverage, 0 → 2 unmet shifts,
+    2026-12-21; result showed 100% â†’ 99.8% coverage, 0 â†’ 2 unmet shifts,
     2 assignments removed / 0 added, 2 new critical, and two backup
     recommendations; **Discard** succeeded (`Scenario discarded. No roster was
     changed.`, status `Discarded` in the scenario list and an audit row
@@ -109,22 +108,22 @@ by Express on `http://localhost:4000` (seed data, `NODE_ENV=development`):
   - Leave: requests table listed seeded requests; **Impact** modal opened with
     impact stats and the published-roster warning.
 - **Pod lead walkthrough** (`lead.alpha@pvn.demo`): sidebar and nav show
-  11 modules (no Scenario Simulator), user chip reads `Pod Lead · Alpha`,
-  Overview hero is scoped to the Alpha pod. A defect was found here — the pod
+  11 modules (no Scenario Simulator), user chip reads `Pod Lead Â· Alpha`,
+  Overview hero is scoped to the Alpha pod. A defect was found here â€” the pod
   lead's dashboard coverage showed 36.7% (342/931) because requirements were
   computed organisation-wide while entries were pod-scoped. Fixed in
   `dashboard.service.js` (coverage context now filtered to pod-allocated
   processes) and locked with new assertions in `api.test.js`; after reload the
   pod lead Overview showed **100%, 342/342 shifts covered, 0 gaps, 7 brands,
-  14 processes**. No network requests ≥400 after reload; no React runtime errors.
+  14 processes**. No network requests â‰¥400 after reload; no React runtime errors.
 
 ### Visual / responsive checks
 
-- Browser viewport was 800×600 CSS px (dpr 2): captured full screenshots of the
+- Browser viewport was 800Ã—600 CSS px (dpr 2): captured full screenshots of the
   pod-lead Overview and the open off-canvas navigation drawer (11 links, role
-  footer `Pod Lead Access · Scoped to Alpha`) — layout, charts, stat cards and
+  footer `Pod Lead Access Â· Scoped to Alpha`) â€” layout, charts, stat cards and
   drawer render correctly at tablet width.
-- Desktop layout was rendered at 1440×1090 via a same-origin iframe inside the
+- Desktop layout was rendered at 1440Ã—1090 via a same-origin iframe inside the
   same browser session and captured: sidebar visible with all 12 modules, Topbar
   month navigator, Roster planner header/version panel/stat strip/filters and
   the 31-day calendar grid with pod groupings all lay out correctly.

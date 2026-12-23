@@ -106,6 +106,22 @@ describe('Authentication and session security', () => {
     expect(res.body.status).toBe('ok');
   });
 
+  it('exposes a public session probe that returns a normal anonymous response', async () => {
+    const anonymous = await request(app).get('/api/auth/session');
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.body).toEqual({ authenticated: false, user: null });
+
+    const invalid = await request(app).get('/api/auth/session').set('Authorization', 'Bearer not-a-real-token');
+    expect(invalid.status).toBe(200);
+    expect(invalid.body).toEqual({ authenticated: false, user: null });
+
+    const signedIn = await s.manager.agent.get('/api/auth/session');
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.body.authenticated).toBe(true);
+    expect(signedIn.body.user.email).toBe(MANAGER.email);
+    expect(signedIn.body.user).not.toHaveProperty('passwordHash');
+  });
+
   it('rejects unauthenticated access to every protected area', async () => {
     for (const path of ['/api/employees', '/api/dashboard', '/api/rosters', `/api/coverage?month=${CUR}`, '/api/settings/rules', '/api/reports/summary']) {
       const res = await request(app).get(path);

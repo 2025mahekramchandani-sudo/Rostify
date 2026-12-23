@@ -30,6 +30,21 @@ async function requireAuth(req, res, next) {
   }
 }
 
+/** Attach req.user when a valid session exists, but never reject the request. */
+async function optionalAuth(req, res, next) {
+  try {
+    const token = extractToken(req);
+    if (token) {
+      const payload = jwt.verify(token, env.jwtSecret);
+      const user = await User.findById(payload.sub).select('-passwordHash');
+      if (user && user.active) req.user = user;
+    }
+  } catch {
+    /* missing, expired or invalid session -> treat as anonymous */
+  }
+  return next();
+}
+
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'Authentication required' });
@@ -59,4 +74,4 @@ function requireManager(req, res, next) {
   return next();
 }
 
-module.exports = { signToken, requireAuth, requireRole, requireManager, requireStaff, canAccessEmployee, extractToken };
+module.exports = { signToken, requireAuth, optionalAuth, requireRole, requireManager, requireStaff, canAccessEmployee, extractToken };

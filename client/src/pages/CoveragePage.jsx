@@ -304,10 +304,10 @@ export default function CoveragePage() {
           <CoverageChart days={chartDays} height={236} />
           <Legend
             items={[
-              { label: 'Fully covered', color: '#3ddc97' },
-              { label: 'Partially covered', color: '#f6b756' },
-              { label: 'Uncovered gap', color: '#ff6b81' },
-              { label: 'Required staffing track', color: 'rgba(148,163,255,0.25)' },
+              { label: 'Fully covered', color: '#10b981' },
+              { label: 'Partially covered', color: '#f59e0b' },
+              { label: 'Uncovered gap', color: '#f43f5e' },
+              { label: 'Required staffing track', color: '#e2def8' },
             ]}
           />
         </Panel>
@@ -499,10 +499,10 @@ export default function CoveragePage() {
 
 function heatSwatchStyle(status) {
   const map = {
-    adequate: { background: 'rgba(61,220,151,0.5)' },
-    understaffed: { background: 'rgba(246,183,86,0.75)' },
-    none: { background: 'rgba(255,107,129,0.8)' },
-    closed: { background: 'rgba(147,160,200,0.07)', border: '1px solid rgba(148,163,255,0.16)' },
+    adequate: { background: '#10b981' },
+    understaffed: { background: '#f59e0b' },
+    none: { background: '#f43f5e' },
+    closed: { background: '#f1eff9', border: '1px solid #e4e1f3' },
   };
   return map[status];
 }

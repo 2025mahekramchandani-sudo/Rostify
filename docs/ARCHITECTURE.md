@@ -136,13 +136,13 @@ local-time parsing. This avoids timezone drift between server and browser.
 
 ## API surface
 
-All endpoints are under `/api` and require a session except `/health` and
-`/auth/login`. `M` = manager only; otherwise any authenticated user (pod leads
+All endpoints are under `/api` and require a session except `/health`,
+`/auth/login`, and `/auth/session` (a public bootstrap probe). `M` = manager only; otherwise any authenticated user (pod leads
 are scoped to their pod).
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
+| Auth | `POST /auth/login`, `POST /auth/logout`, `GET /auth/session` (public bootstrap), `GET /auth/me` |
 | Dashboard | `GET /dashboard?month=&date=` |
 | Employees | `GET /employees`, `GET /employees/:id`, `POST/PATCH/DELETE /employees(/:id)` M, `GET/PUT /employees/:id/availability` (PUT M) |
 | Pods | `GET /pods`, `GET /pods/:id`, `POST/PATCH/DELETE /pods(/:id)` M |
@@ -163,8 +163,8 @@ validation, 401 unauthenticated, 403 forbidden (role or pod scope), 404 missing,
 
 ## Frontend
 
-- `AuthContext` restores the session from `/auth/me`, exposes `login`, `logout`,
-  `isManager`. A 401 from any request broadcasts `rostify:unauthorized`, clearing the
+- `AuthContext` restores the session from `GET /auth/session` (public probe that returns `200` with `{ authenticated: false, user: null }` for anonymous visitors, or the user when a valid session exists), exposes `login`, `logout`,
+  `isManager`. Bootstrap is abort-safe (timeout) and never reuses stale memoized auth state. A 401 from any protected request broadcasts `rostify:unauthorized`, clearing the
   session and returning to `/login`.
 - `UiContext` owns the selected month (persisted in `localStorage` under
   `rostify.selectedMonth`) and the toast queue.
@@ -174,8 +174,8 @@ validation, 401 unauthenticated, 403 forbidden (role or pod scope), 404 missing,
   Allocation, Leave Management, Reports, Settings.
 - Charts (`DonutChart`, `ColumnChart`, `CoverageChart`, `StackedBar`, `Legend`)
   are hand-built SVG/CSS; no chart or UI framework is used.
-- Tables, forms, modals, drawers, toasts and the dark theme live in
-  `styles/index.css` with responsive breakpoints from 1280px down to 480px.
+- Tables, forms, modals, drawers, toasts and the light colorful theme live in
+  `styles/index.css` with responsive breakpoints from 1280px down to 420px.
   Below 1024px the sidebar becomes an off-canvas drawer opened from the topbar.
 - Every list, stat card and chart is derived from API responses; no placeholder
   or fake data is rendered.

@@ -323,9 +323,9 @@ export default function OverviewPage() {
               <CoverageChart days={coverage.days} height={224} />
               <Legend
                 items={[
-                  { label: 'Covered', color: '#3ddc97' },
-                  { label: 'Partially covered (shortfall in red)', color: '#f6b756' },
-                  { label: 'Required staffing track', color: 'rgba(148,163,255,0.25)' },
+                  { label: 'Covered', color: '#10b981' },
+                  { label: 'Partially covered (shortfall in red)', color: '#f59e0b' },
+                  { label: 'Required staffing track', color: '#e2def8' },
                 ]}
               />
               <div className="summary-banner">

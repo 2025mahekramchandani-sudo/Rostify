@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UiProvider } from './context/UiContext';
 import AppShell from './components/layout/AppShell';
+import BrandMark from './components/BrandMark';
 import { Toasts } from './components/ui';
 import LoginPage from './pages/LoginPage';
 import OverviewPage from './pages/OverviewPage';
@@ -19,10 +20,14 @@ import SettingsPage from './pages/SettingsPage';
 
 function Splash() {
   return (
-    <div className="login-page" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+    <div className="splash-screen" role="status" aria-live="polite">
       <div className="splash-card">
-        <span className="spinner lg" aria-hidden="true" />
-        <span className="muted">Restoring your session…</span>
+        <BrandMark size={24} />
+        <span className="splash-copy">
+          <strong>RostIfy</strong>
+          <span>Restoring your session…</span>
+        </span>
+        <span className="spinner" aria-hidden="true" />
       </div>
     </div>
   );

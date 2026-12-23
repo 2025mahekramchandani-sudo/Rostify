@@ -1,39 +1,37 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api/client';
 
 const AuthContext = createContext(null);
+const SESSION_TIMEOUT_MS = 8000;
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
     const controller = new AbortController();
-    const safety = setTimeout(() => {
-      if (!cancelled) {
-        controller.abort();
-        setLoading(false);
-      }
-    }, 8000);
+    // Always settle the bootstrap state, even if the API is slow or unreachable,
+    // so the UI can never remain on the session-restore screen indefinitely.
+    const safety = setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS);
 
     api
-      .get('/auth/me', undefined, controller.signal)
+      .get('/auth/session', undefined, controller.signal)
       .then((data) => {
-        if (!cancelled) setUser(data.user);
+        if (active) setUser(data?.authenticated ? data.user : null);
       })
       .catch(() => {
-        if (!cancelled) setUser(null);
+        if (active) setUser(null);
       })
       .finally(() => {
         clearTimeout(safety);
-        if (!cancelled) setLoading(false);
+        if (active) setLoading(false);
       });
 
     const onUnauthorized = () => setUser(null);
     window.addEventListener('rostify:unauthorized', onUnauthorized);
     return () => {
-      cancelled = true;
+      active = false;
       clearTimeout(safety);
       controller.abort();
       window.removeEventListener('rostify:unauthorized', onUnauthorized);
@@ -55,17 +53,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(
-    () => ({
-      user,
-      loading,
-      login,
-      logout,
-      isManager: user?.role === 'manager',
-      isEmployee: user?.role === 'employee',
-    }),
-    [user, login, logout]
-  );
+  // Build the context value on every render (no memo with a dependency list)
+  // so derived flags such as `loading` can never become stale.
+  const value = {
+    user,
+    loading,
+    login,
+    logout,
+    isManager: user?.role === 'manager',
+    isEmployee: user?.role === 'employee',
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

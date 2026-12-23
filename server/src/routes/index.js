@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth, requireManager, requireStaff } = require('../middleware/auth');
+const { requireAuth, optionalAuth, requireManager, requireStaff } = require('../middleware/auth');
 const { loginLimiter } = require('../middleware/rateLimit');
 const auth = require('../controllers/auth.controller');
 const me = require('../controllers/me.controller');
@@ -24,6 +24,7 @@ router.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().to
 // Authentication
 router.post('/auth/login', loginLimiter, auth.login);
 router.post('/auth/logout', auth.logout);
+router.get('/auth/session', optionalAuth, auth.session);
 router.get('/auth/me', requireAuth, auth.me);
 
 // Everything below requires a valid session.

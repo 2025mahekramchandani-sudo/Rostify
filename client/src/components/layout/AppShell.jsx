@@ -21,6 +21,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useUi } from '../../context/UiContext';
 import { currentMonth, initials, isMonth, monthLabel, shiftMonth } from '../../utils/format';
+import BrandMark from '../BrandMark';
 import { IconButton } from '../ui';
 
 export const NAV_SECTIONS = [
@@ -54,19 +55,6 @@ export const NAV_SECTIONS = [
 ];
 
 const ALL_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
-
-function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M5 7h14" />
-        <path d="M5 12h9" />
-        <path d="M5 17h12" />
-        <circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
-      </svg>
-    </span>
-  );
-}
 
 export default function AppShell() {
   const { user, isManager, logout } = useAuth();
@@ -104,6 +92,7 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {mobileOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar${mobileOpen ? ' open' : ''}`} aria-label="Primary navigation">
         <div className="sidebar-brand">
@@ -194,7 +183,7 @@ export default function AppShell() {
           </div>
           <IconButton icon={LogOut} label="Sign out" className="bordered" onClick={handleLogout} />
         </header>
-        <main className="page">
+        <main className="page" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

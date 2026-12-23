@@ -1707,10 +1707,10 @@ function MyRosterView() {
       <Panel title="Monthly roster" subtitle={roster ? monthLabel(month) + ' · ' + roster.status + ' version ' + roster.version : monthLabel(month)} icon={CalendarDays}
         actions={<Button variant="secondary" size="sm" icon={RefreshCw} onClick={refetch}>Refresh</Button>}>
         {state === 'not_generated' && (
-          <EmptyState icon={CalendarDays} title="Roster not generated yet" text={'There is no roster for ' + monthLabel(month) + ' yet. Please check back after your manager publishes it.'} />
+          <EmptyState icon={CalendarDays} title="Roster not generated yet" message={'There is no roster for ' + monthLabel(month) + ' yet. Please check back after your manager publishes it.'} />
         )}
         {state === 'not_assigned' && (
-          <EmptyState icon={CalendarDays} title="No assignments yet" text={'A roster exists for ' + monthLabel(month) + ', but you do not have any assignments in it yet.'} />
+          <EmptyState icon={CalendarDays} title="No assignments yet" message={'A roster exists for ' + monthLabel(month) + ', but you do not have any assignments in it yet.'} />
         )}
         {state === 'ready' && (
           <div className="roster-calendar-grid">

@@ -195,7 +195,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
             <p className="small muted">No versions recorded for this month.</p>
           ) : (
             <div className="table-wrap" style={{ border: 'none' }}>
-              <table className="table table-compact">
+              <table className="table table-compact table-report">
                 <thead>
                   <tr>
                     <th>Version</th>
@@ -229,7 +229,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
           <EmptyState icon={Radar} title="No coverage rows" message="No process operates in this scope for the selected month." />
         ) : (
           <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-            <table className="table table-compact">
+            <table className="table table-compact table-report">
               <thead>
                 <tr>
                   <th>Process</th>
@@ -275,7 +275,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
           <EmptyState icon={Users} title="No employees in scope" message="No employees match the selected pod scope." />
         ) : (
           <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-            <table className="table table-compact">
+            <table className="table table-compact table-report">
               <thead>
                 <tr>
                   <th>Employee</th>
@@ -350,7 +350,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
               </div>
             )}
             <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-              <table className="table table-compact">
+              <table className="table table-compact table-report">
                 <thead>
                   <tr>
                     <th>Employee</th>
@@ -460,7 +460,7 @@ function AuditTab() {
           />
         ) : (
           <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-            <table className="table table-compact">
+            <table className="table table-compact table-report">
               <thead>
                 <tr>
                   <th style={{ width: 34 }} />

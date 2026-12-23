@@ -46,9 +46,22 @@ const logout = asyncHandler(async (req, res) => {
   res.json({ ok: true });
 });
 
+const sessionUser = async (user) => {
+  const pod = user.pod ? await Pod.findById(user.pod).lean() : null;
+  return { ...user.toSafeJSON(), podName: pod?.name || null };
+};
+
 const me = asyncHandler(async (req, res) => {
-  const pod = req.user.pod ? await Pod.findById(req.user.pod).lean() : null;
-  res.json({ user: { ...req.user.toSafeJSON(), podName: pod?.name || null } });
+  res.json({ user: await sessionUser(req.user) });
 });
 
-module.exports = { login, logout, me };
+/**
+ * Public session probe used by the SPA on load. It always answers 200 so an
+ * anonymous visitor is a normal response rather than a console 401 error.
+ */
+const session = asyncHandler(async (req, res) => {
+  if (!req.user) return res.json({ authenticated: false, user: null });
+  return res.json({ authenticated: true, user: await sessionUser(req.user) });
+});
+
+module.exports = { login, logout, me, session };

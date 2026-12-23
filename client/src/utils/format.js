@@ -222,20 +222,21 @@ export const CONFLICT_TYPE_LABELS = {
 };
 
 export const CHART_COLORS = {
-  accent: '#7c8cff',
-  indigo: '#96a3ff',
-  teal: '#4fd1c5',
-  success: '#3ddc97',
-  warning: '#f6b756',
-  danger: '#ff6b81',
-  purple: '#b98cff',
-  info: '#5ab8ff',
-  pink: '#ff8fc7',
-  muted: '#7f8bb4',
-  slate: '#5a678f',
+  accent: '#6d4aff',
+  indigo: '#7c5cff',
+  teal: '#0d9488',
+  success: '#10b981',
+  warning: '#f59e0b',
+  danger: '#f43f5e',
+  purple: '#a855f7',
+  info: '#0ea5e9',
+  pink: '#ec4899',
+  coral: '#fb7185',
+  muted: '#7a7898',
+  slate: '#94a3b8',
 };
 
-export const LEAVE_COLORS = ['#7c8cff', '#4fd1c5', '#f6b756', '#ff8fc7', '#5ab8ff', '#b98cff'];
+export const LEAVE_COLORS = ['#6d4aff', '#0d9488', '#f59e0b', '#ec4899', '#0ea5e9', '#a855f7'];
 
 const AUDIT_ACTION_LABELS = {
   'auth.login': 'Signed in',
