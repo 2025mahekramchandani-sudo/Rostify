@@ -743,7 +743,7 @@ describe('Scheduling engine scenarios', () => {
     });
   });
 
-  describe('Scenario 7 — engine inputs for simulation (before/after without mutating real data)', () => {
+  describe('Scenario 7 — partial rebuild of affected dates', () => {
     it('re-scheduling only the affected dates keeps the rest of the roster intact', () => {
       const ctx = buildCtx({
         month: MONTH,
@@ -753,14 +753,14 @@ describe('Scheduling engine scenarios', () => {
         allocations: [{ employee: 'E1', process: 'CS' }],
       });
       const base = runScheduler(ctx);
-      // Simulate: mark the owner unavailable on 2027-03-10 only, re-run just that date.
-      const simCtx = buildCtx({
+      // Mark the owner unavailable on 2027-03-10 only, re-run just that date.
+      const rebuildCtx = buildCtx({
         month: MONTH,
         brands: [{ key: 'B1', code: 'B-SAF', operatingDays: MON_SAT, closedOnPublicHolidays: true }],
         processes: [{ key: 'CS', brand: 'B1', code: 'CS', skillsRequired: ['CS'], minStaffing: 1, workloadUnits: 4 }],
         employees: [{ key: 'E1', empId: 'EMP-001', name: 'Owner', skills: ['CS'], weeklyOffDays: [0] }],
         allocations: [{ employee: 'E1', process: 'CS' }],
-        availability: [{ employee: 'E1', date: '2027-03-10', available: false, reason: 'Scenario: unavailable' }],
+        availability: [{ employee: 'E1', date: '2027-03-10', available: false, reason: 'Unavailable' }],
       });
       const priorEntries = base.entries.map((entry) => ({
         ...entry,
@@ -768,21 +768,21 @@ describe('Scheduling engine scenarios', () => {
         brand: entry.brand ? String(entry.brand) : null,
         process: entry.process ? String(entry.process) : null,
       }));
-      const simulated = runScheduler(simCtx, { dates: ['2027-03-10'], priorEntries });
-      expect(simulated.entries).toHaveLength(base.entries.length);
-      expect(simulated.unsatisfied).toHaveLength(1);
-      expect(simulated.unsatisfied[0].date).toBe('2027-03-10');
+      const rebuilt = runScheduler(rebuildCtx, { dates: ['2027-03-10'], priorEntries });
+      expect(rebuilt.entries).toHaveLength(base.entries.length);
+      expect(rebuilt.unsatisfied).toHaveLength(1);
+      expect(rebuilt.unsatisfied[0].date).toBe('2027-03-10');
       // Every date other than 2027-03-10 is byte-for-byte the same as the base roster.
       const baseOthers = base.entries.filter((entry) => entry.date !== '2027-03-10');
-      const simOthers = simulated.entries.filter((entry) => entry.date !== '2027-03-10');
-      expect(simOthers).toEqual(baseOthers);
-      // The simulated day is no longer working.
-      const simulatedDay = simulated.entries.filter((entry) => entry.date === '2027-03-10');
-      expect(simulatedDay).toHaveLength(1);
-      expect(simulatedDay[0].status).toBe('leave');
+      const rebuiltOthers = rebuilt.entries.filter((entry) => entry.date !== '2027-03-10');
+      expect(rebuiltOthers).toEqual(baseOthers);
+      // The rebuilt day is no longer working.
+      const rebuiltDay = rebuilt.entries.filter((entry) => entry.date === '2027-03-10');
+      expect(rebuiltDay).toHaveLength(1);
+      expect(rebuiltDay[0].status).toBe('leave');
     });
 
-    it('mid-month simulation still balances weekly offs that already exist earlier in the month', () => {
+    it('mid-month rebuild still balances weekly offs that already exist earlier in the month', () => {
       const fixture = {
         month: MONTH,
         brands: [{ key: 'B4', operatingDays: ALL, closedOnPublicHolidays: false }],
@@ -804,18 +804,18 @@ describe('Scheduling engine scenarios', () => {
         brand: entry.brand ? String(entry.brand) : null,
         process: entry.process ? String(entry.process) : null,
       }));
-      const simCtx = buildCtx({
+      const rebuildCtx = buildCtx({
         ...fixture,
-        availability: [{ employee: 'E2', date: '2027-03-11', available: false, reason: 'Scenario: unavailable' }],
+        availability: [{ employee: 'E2', date: '2027-03-11', available: false, reason: 'Unavailable' }],
       });
-      const simulated = runScheduler(simCtx, { dates: ['2027-03-10', '2027-03-11'], priorEntries });
-      expect(simulated.unsatisfied).toEqual([]);
+      const rebuilt = runScheduler(rebuildCtx, { dates: ['2027-03-10', '2027-03-11'], priorEntries });
+      expect(rebuilt.unsatisfied).toEqual([]);
       // 11 March: E2 unavailable, so E1 must cover it even though E1 was off the day before... engine re-plans both days.
-      const covered11 = simulated.entries.filter((entry) => entry.date === '2027-03-11' && entry.status === 'working');
+      const covered11 = rebuilt.entries.filter((entry) => entry.date === '2027-03-11' && entry.status === 'working');
       expect(covered11).toHaveLength(1);
-      expect(String(covered11[0].employee)).toBe(String(simCtx._keys.employeeByKey.get('E1')._id));
+      expect(String(covered11[0].employee)).toBe(String(rebuildCtx._keys.employeeByKey.get('E1')._id));
       // Earlier dates are preserved exactly.
-      expect(simulated.entries.filter((entry) => !['2027-03-10', '2027-03-11'].includes(entry.date))).toEqual(
+      expect(rebuilt.entries.filter((entry) => !['2027-03-10', '2027-03-11'].includes(entry.date))).toEqual(
         base.entries.filter((entry) => !['2027-03-10', '2027-03-11'].includes(entry.date))
       );
     });

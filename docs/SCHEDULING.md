@@ -1,4 +1,4 @@
-# Scheduling, Validation, Coverage and Simulation
+# Scheduling, Validation and Coverage
 
 All logic in this document lives under `server/src/services/**`. Controllers and
 React components never perform scheduling math.
@@ -53,7 +53,7 @@ applicable holiday.**
    - Only **full weeks (7 days) fully contained in the month** are planned;
      partial edge weeks belong to the neighbouring month's roster (validation
      uses the same rule).
-   - Existing offs outside a simulation rebuild window count toward the target.
+   - Existing offs outside a partial rebuild window count toward the target.
    - A preferred weekly-off day on which the employee has no requirement at all
      (e.g. a Sunday for a Mon–Sat brand) is a rest day *by construction* with
      zero demand.
@@ -176,50 +176,8 @@ Coverage is derived only from **actual, eligible assignments**:
 - Suggestions: planners can raise `POST /rosters/:id/suggestions`; managers
   accept or reject via `PATCH /suggestions/:id`.
 
-## 7. Scenario simulator (`simulation.service.js`)
+## 7. Leave approval impact (`leave.service.js`)
 
-Supported change types (manager only):
-
-| Type | Params | Effect in the simulated context |
-| --- | --- | --- |
-| `leave_request` | `employeeId, startDate, endDate, leaveType?` | Adds simulated approved leave on the range. |
-| `employee_unavailable` | `employeeId, startDate, endDate, reason?` | Marks the employee unavailable on each date. |
-| `weekly_off_change` | `employeeId, weekday` (0-6) | Overrides the employee's preferred weekly-off day. |
-| `transfer` | `employeeId, podId` | Moves the employee to another pod for the scenario. |
-| `allocation_change` | `action: add\|remove`, `employeeId, processId, brandId?` or `allocationId` | Adds/removes an allocation for the rebuilt range. |
-| `brand_calendar_change` | `brandId`, `operatingDays` and/or `closedOnPublicHolidays` | Changes the brand calendar. |
-| `min_coverage_change` | `processId`, `date` or `startDate/endDate`, `minStaffing` | Overrides staffing requirement. |
-| `capacity_change` | `employeeId, maxDailyWorkload` | Overrides daily capacity. |
-
-`createSimulation`:
-1. Loads the base roster (any non-archived roster; defaults to the latest
-   published/validated for the month) and its entries.
-2. Builds an overlaid context (no database writes to live collections).
-3. Determines `affectedDates` from the change type, then calls
-   `runScheduler(ctx, { dates: affectedDates, priorEntries: baseEntries })`:
-   - entries outside the rebuilt dates are kept unchanged,
-   - fairness counters are carried forward from kept entries,
-   - prior working entries inside the rebuilt dates are **pinned** when still
-     valid, so only what the change forces actually moves,
-   - weekly offs are replanned only inside the rebuilt dates.
-4. Validates simulated entries and computes simulated coverage.
-5. Produces a diff against base entries: added/removed working assignments,
-   status changes, coverage deltas, new conflicts, resolved conflicts, unmet
-   requirements, plus recommendations (`backup_candidate`, `shift_suggestion`,
-   `coverage_alert`) with eligible replacement employees, affected
-   employees/brands/processes and an impact summary (`assignmentsRemoved`,
-   `assignmentsAdded`, coverage before/after, gaps before/after, newCritical,
-   newWarnings, resolved, affected counts).
-6. Stores the `ScenarioSimulation` document (with the full result) and writes an
-   audit entry. **No roster or live collection is modified.**
-
-`POST /simulations/:id/apply`: creates a **new draft roster version** for the
-month from the simulated entries (never overwrites the published roster or the
-base), validates it, marks the scenario `applied` and audits the action.
-`POST /simulations/:id/discard`: marks the scenario `discarded`; the base roster
-is untouched.
-
-## 8. Leave approval impact (`leave.service.js`)
 
 - `GET /leaves/:id/impact` previews which roster entries would be affected for
   the request's date range: assignments to remove, gaps created, process/date
@@ -230,10 +188,10 @@ is untouched.
   rosters, so the manager sees the consequences immediately. Approving a
   `Comp Off` leave consumes an available `CompOff` credit when present.
 
-## 9. Determinism and immutability guarantees
+## 8. Determinism and immutability guarantees
 
 - No randomness, no `Date.now()` inside scheduling decisions; ordering is
   always by explicit keys (date, process code, score, `empId`).
 - Published rosters reject edits (409); regenerating allocates a new version.
-- Simulations never mutate rosters; applying creates a new validated draft.
+
 - All calendar comparisons are lexicographic on `YYYY-MM-DD` strings.

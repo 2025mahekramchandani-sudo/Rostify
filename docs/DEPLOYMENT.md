@@ -77,7 +77,7 @@ Seed notes:
 ## 4. Tests and build
 
 ```bash
-npm test             # server: 81 Vitest + Supertest tests (requires MongoDB)
+npm test             # server: 77 Vitest + Supertest tests (27 scheduler + 50 API; requires MongoDB)
 npm run test:client  # client: 4 format/date helper tests
 npm run build        # Vite production build → client/dist
 ```
@@ -112,11 +112,14 @@ process.
 
    `mongodb://USER:PASSWORD@host-a:27017,host-b:27017,host-c:27017/roster_intelligence?ssl=true&replicaSet=<rs-name>&authSource=admin&retryWrites=true&w=majority`
 
-### 5.2 Seed the hosted database (once, from your machine)
+### 5.2 Seed the hosted database
 
 The seed is date-relative (current month published v1 + next month validated
-draft v1). Point it at Atlas once; the data persists in Atlas for the deployed
-app.
+draft v1). You normally do **not** need to seed the host manually: on startup
+the server seeds a completely empty database and ensures the documented demo
+accounts exist, so Render/Railway demo logins work without shell access.
+
+To seed or rebuild manually from your machine, point the seed script at Atlas:
 
 ```powershell
 # PowerShell
@@ -132,6 +135,10 @@ MONGODB_URI="mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/roster_intel
 If months roll over before you share the app, run the same command again to
 rebuild the current/next-month rosters. (Seeded passwords come from
 `SEED_MANAGER_PASSWORD` / `SEED_LEAD_PASSWORD` in `server/.env` or your shell.)
+
+Startup bootstrap also repairs the documented demo logins once in an existing
+database. After that one-time repair, password changes made in Settings are
+preserved across restarts and deploys.
 
 ### 5.3 Option A — Render (recommended, free tier available)
 

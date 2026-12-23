@@ -13,7 +13,6 @@ const leaves = require('../controllers/leaves.controller');
 const holidays = require('../controllers/holidays.controller');
 const rosters = require('../controllers/rosters.controller');
 const coverage = require('../controllers/coverage.controller');
-const simulations = require('../controllers/simulations.controller');
 const reports = require('../controllers/reports.controller');
 const settings = require('../controllers/settings.controller');
 
@@ -105,12 +104,6 @@ router.patch('/suggestions/:id', requireManager, rosters.reviewSuggestion);
 router.get('/coverage', coverage.coverage);
 router.patch('/conflicts/:id', requireManager, coverage.acknowledge);
 
-// Scenario simulator (manager only)
-router.get('/simulations', requireManager, simulations.list);
-router.post('/simulations', requireManager, simulations.create);
-router.get('/simulations/:id', requireManager, simulations.getOne);
-router.post('/simulations/:id/apply', requireManager, simulations.apply);
-router.post('/simulations/:id/discard', requireManager, simulations.discard);
 
 // Reports
 router.get('/reports/summary', reports.summary);

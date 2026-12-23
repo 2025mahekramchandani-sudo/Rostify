@@ -1,6 +1,6 @@
 const AuditLog = require('../models/AuditLog');
 
-/** Records an operational change. Never used for simulation previews. */
+/** Records an operational change. */
 async function record({ actor, actorName, action, entityType, entityId = '', entityLabel = '', before = null, after = null, meta = {}, roster = null, ip = '' }) {
   return AuditLog.create({
     actor: actor?._id || actor?.id || null,

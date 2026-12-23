@@ -57,8 +57,8 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
       open
       onClose={onClose}
       icon={Eye}
-      title={`${process.processCode} Â· ${process.processName}`}
-      subtitle={`${process.brandName} (${process.brandCode}) Â· ${longDate(day.date)}`}
+      title={`${process.processCode} · ${process.processName}`}
+      subtitle={`${process.brandName} (${process.brandCode}) · ${longDate(day.date)}`}
       size="md"
       footer={<Button variant="secondary" onClick={onClose}>Close</Button>}
     >
@@ -99,7 +99,7 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
           <div className="card panel" style={{ boxShadow: 'none' }}>
             <div className="section-label">Employees counted for coverage on this day</div>
             {loading && !data ? (
-              <Loading label="Loading assignmentsâ€¦" />
+              <Loading label="Loading assignments…" />
             ) : error && !data ? (
               <ErrorState message={error} onRetry={reload} />
             ) : employees.length ? (
@@ -118,11 +118,11 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
                       <tr key={entry._id}>
                         <td>
                           <div className="cell-main">{entry.employee?.name}</div>
-                          <div className="cell-sub">{entry.employee?.empId} Â· {entry.employee?.designation || 'â€”'}</div>
+                          <div className="cell-sub">{entry.employee?.empId} · {entry.employee?.designation || '—'}</div>
                         </td>
                         <td className="num">{entry.workloadUnits}</td>
-                        <td><Badge tone={entry.source === 'manual' ? 'purple' : entry.source === 'simulation' ? 'info' : 'neutral'}>{titleCase(entry.source || 'engine')}</Badge></td>
-                        <td className="small muted">{entry.note || 'â€”'}</td>
+                        <td><Badge tone={entry.source === 'manual' ? 'purple' : 'neutral'}>{titleCase(entry.source || 'engine')}</Badge></td>
+                        <td className="small muted">{entry.note || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -205,7 +205,7 @@ export default function CoveragePage() {
     return (
       <div className="stack">
         <div className="page-head"><div><h1 className="page-title">Coverage radar</h1></div></div>
-        <div className="card"><Loading label="Analysing coverageâ€¦" /></div>
+        <div className="card"><Loading label="Analysing coverage…" /></div>
       </div>
     );
   }
@@ -247,7 +247,7 @@ export default function CoveragePage() {
             <Badge tone="neutral">v{roster.version}</Badge>
           </h1>
           <p className="page-desc">
-            {monthLabel(roster.month)} Â· {isManager ? 'Organisation-wide' : `${user?.podName || 'Pod'} pod`} view. A shift only counts as covered when the assigned employee is active, allocated on the date, available, not on leave and (when enforced) skill-matched.
+            {monthLabel(roster.month)} · {isManager ? 'Organisation-wide' : `${user?.podName || 'Pod'} pod`} view. A shift only counts as covered when the assigned employee is active, allocated on the date, available, not on leave and (when enforced) skill-matched.
           </p>
         </div>
         <div className="page-actions">
@@ -291,7 +291,7 @@ export default function CoveragePage() {
           value={conflicts.length}
           icon={ShieldAlert}
           tone={conflictSummary?.critical ? 'danger' : conflictSummary?.warnings ? 'warning' : 'success'}
-          sub={`${conflictSummary?.critical ?? 0} critical Â· ${conflictSummary?.warnings ?? 0} warning Â· ${conflictSummary?.info ?? 0} info`}
+          sub={`${conflictSummary?.critical ?? 0} critical · ${conflictSummary?.warnings ?? 0} warning · ${conflictSummary?.info ?? 0} info`}
         />
       </div>
 
@@ -307,7 +307,7 @@ export default function CoveragePage() {
               { label: 'Fully covered', color: '#10b981' },
               { label: 'Partially covered', color: '#f59e0b' },
               { label: 'Uncovered gap', color: '#f43f5e' },
-              { label: 'Required staffing track', color: '#e2def8' },
+              { label: 'Required staffing track', color: 'var(--chart-track)' },
             ]}
           />
         </Panel>
@@ -343,7 +343,7 @@ export default function CoveragePage() {
       </div>
 
       <Panel
-        title="Process Ã— day coverage heatmap"
+        title="Process × day coverage heatmap"
         icon={Radar}
         subtitle="Click any cell to inspect the process-day, counted assignments and linked conflicts."
         actions={
@@ -379,18 +379,18 @@ export default function CoveragePage() {
                     <td className="hm-sticky">
                       <div className="hm-proc">
                         <span className="code-chip">{process.processCode}</span>
-                        <span title={`${process.processName} Â· ${process.brandName}`}>{process.processName}</span>
+                        <span title={`${process.processName} · ${process.brandName}`}>{process.processName}</span>
                         <span className="small muted" style={{ marginLeft: 'auto' }}>{process.pct}%</span>
                       </div>
                     </td>
                     {dates.map((date) => {
                       const day = process.days.find((item) => item.date === date);
-                      if (!day) return <td key={date}><div className="hm-cell closed" title={`${date} Â· no data`} /></td>;
+                      if (!day) return <td key={date}><div className="hm-cell closed" title={`${date} · no data`} /></td>;
                       return (
                         <td key={date}>
                           <div
                             className={cx('hm-cell', day.status)}
-                            title={`${process.processCode} Â· ${date} Â· ${day.status === 'closed' ? 'Closed' : `${day.assigned}/${day.required} covered (${titleCase(day.status)})`} â€” click to inspect`}
+                            title={`${process.processCode} · ${date} · ${day.status === 'closed' ? 'Closed' : `${day.assigned}/${day.required} covered (${titleCase(day.status)})`} — click to inspect`}
                             role="button"
                             tabIndex={0}
                             style={{ cursor: 'pointer' }}
@@ -458,7 +458,7 @@ export default function CoveragePage() {
                   <Badge tone={SEVERITY_TONES[conflict.severity] || 'neutral'} dot>{titleCase(conflict.severity)}</Badge>
                   <Badge tone="neutral">{CONFLICT_TYPE_LABELS[conflict.type] || titleCase(conflict.type)}</Badge>
                   {conflict.date && <Badge tone="neutral">{shortDate(conflict.date)}</Badge>}
-                  {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` Â· ${conflict.employee.empId}` : ''}</Badge>}
+                  {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` · ${conflict.employee.empId}` : ''}</Badge>}
                   {conflict.process?.code && <span className="code-chip">{conflict.process.code}</span>}
                   {conflict.brand?.code && <span className="meta-chip">{conflict.brand.code}</span>}
                 </div>
@@ -499,10 +499,10 @@ export default function CoveragePage() {
 
 function heatSwatchStyle(status) {
   const map = {
-    adequate: { background: '#10b981' },
-    understaffed: { background: '#f59e0b' },
-    none: { background: '#f43f5e' },
-    closed: { background: '#f1eff9', border: '1px solid #e4e1f3' },
+    adequate: { background: 'var(--heat-adequate)' },
+    understaffed: { background: 'var(--heat-understaffed)' },
+    none: { background: 'var(--heat-none)' },
+    closed: { background: 'var(--heat-closed)', border: '1px solid var(--heat-closed-border)' },
   };
   return map[status];
 }

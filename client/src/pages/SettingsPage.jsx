@@ -119,7 +119,7 @@ function RuleForm({ rules, isManager, onSaved }) {
             <Field label="Organisation name">
               <Input value={form.orgName} onChange={(event) => set('orgName', event.target.value)} disabled={!isManager || busy} />
             </Field>
-            <Field label="Timezone" hint="Display only â€” all roster dates are stored as UTC-free calendar strings.">
+            <Field label="Timezone" hint="Display only — all roster dates are stored as UTC-free calendar strings.">
               <Select value={form.timezone} onChange={(event) => set('timezone', event.target.value)} disabled={!isManager || busy}>
                 {timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
               </Select>
@@ -269,11 +269,11 @@ function UserFormModal({ open, user, pods, onClose, onSaved, onError }) {
         <Field label="Pod" required={form.role === 'pod_lead'} hint={form.role === 'manager' ? 'Managers see the whole organisation.' : 'Scopes every list and roster the account can access.'}>
           <Select value={form.pod} onChange={(event) => set('pod', event.target.value)} disabled={busy}>
             <option value="">{form.role === 'manager' ? 'No pod (organisation-wide)' : 'Choose pod'}</option>
-            {pods.map((pod) => <option key={pod._id} value={String(pod._id)}>{pod.name} Â· {pod.code}</option>)}
+            {pods.map((pod) => <option key={pod._id} value={String(pod._id)}>{pod.name} · {pod.code}</option>)}
           </Select>
         </Field>
         <Field label={editing ? 'New password' : 'Password'} required={!editing} hint={editing ? 'Leave blank to keep the current password.' : 'Minimum 8 characters.'} className="full">
-          <Input type="password" value={form.password} onChange={(event) => set('password', event.target.value)} placeholder={editing ? 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' : 'At least 8 characters'} disabled={busy} autoComplete="new-password" />
+          <Input type="password" value={form.password} onChange={(event) => set('password', event.target.value)} placeholder={editing ? '••••••••' : 'At least 8 characters'} disabled={busy} autoComplete="new-password" />
         </Field>
         {editing && (
           <label className="checkbox-row full">
@@ -311,7 +311,7 @@ function UsersTab({ currentUser }) {
     }
   };
 
-  if (usersFetch.loading && !usersFetch.data) return <div className="card"><Loading label="Loading user accountsâ€¦" /></div>;
+  if (usersFetch.loading && !usersFetch.data) return <div className="card"><Loading label="Loading user accounts…" /></div>;
   if (usersFetch.error && !usersFetch.data) return <div className="card"><ErrorState message={usersFetch.error} onRetry={usersFetch.reload} /></div>;
 
   return (
@@ -415,7 +415,7 @@ function AccountTab() {
         <div className="kv-list">
           <div className="kv"><span>Role</span><span><span className="role-tag">{user?.role === 'manager' ? 'Manager' : 'Pod lead'}</span></span></div>
           <div className="kv"><span>Pod scope</span><span>{user?.podName || 'Organisation-wide'}</span></div>
-          <div className="kv"><span>Session</span><span>JWT in an httpOnly cookie Â· 12 hour expiry</span></div>
+          <div className="kv"><span>Session</span><span>JWT in an httpOnly cookie · 12 hour expiry</span></div>
         </div>
         <Button variant="secondary" icon={LogOut} onClick={logout} style={{ marginTop: 14 }}>Sign out</Button>
       </Panel>
@@ -427,9 +427,9 @@ function AccountTab() {
             <span>Role checks run in backend middleware and services. Hiding a button is cosmetic only.</span>
           </div>
           <div className="kv-list">
-            <div className="kv"><span>Managers</span><span>Full organisation access, roster generation, publishing, simulations, rules and users</span></div>
-            <div className="kv"><span>Pod leads</span><span>Read and plan within their own pod; can raise suggestions and leave requests, cannot publish or simulate</span></div>
-            <div className="kv"><span>Published rosters</span><span>Immutable snapshots â€” edits return 409 and changes create a new draft version</span></div>
+            <div className="kv"><span>Managers</span><span>Full organisation access, roster generation, publishing, rules and users</span></div>
+            <div className="kv"><span>Pod leads</span><span>Read and plan within their own pod; can raise suggestions and leave requests, cannot publish or change rules</span></div>
+            <div className="kv"><span>Published rosters</span><span>Immutable snapshots — edits return 409 and changes create a new draft version</span></div>
             <div className="kv"><span>Audit</span><span>Every mutation writes an AuditLog entry with actor and before/after values</span></div>
           </div>
         </div>
@@ -471,7 +471,7 @@ export default function SettingsPage() {
 
       {tab === 'rules' && (
         rulesFetch.loading && !rulesFetch.data ? (
-          <div className="card"><Loading label="Loading operating rulesâ€¦" /></div>
+          <div className="card"><Loading label="Loading operating rules…" /></div>
         ) : rulesFetch.error && !rulesFetch.data ? (
           <div className="card"><ErrorState message={rulesFetch.error} onRetry={rulesFetch.reload} /></div>
         ) : (

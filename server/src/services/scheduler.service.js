@@ -241,8 +241,8 @@ function assignRequirements(ctx, requirements, eligibility, offs, priorEntries =
   const assignments = [];
   const unsatisfied = [];
 
-  // When rebuilding a subset of dates (simulation / what-if), carry forward fairness
-  // counters from the kept entries so the rest of the month keeps its balance.
+  // When rebuilding a subset of dates, carry forward fairness counters from the kept
+  // entries so the rest of the month keeps its balance.
   const rebuild = rebuildDates ? new Set(rebuildDates) : null;
   if (rebuild) {
     for (const entry of priorEntries) {
@@ -294,8 +294,8 @@ function assignRequirements(ctx, requirements, eligibility, offs, priorEntries =
     if (idx >= 0) list.splice(idx, 1);
   };
 
-  // Pin still-valid assignments inside the rebuild window so a what-if change only moves
-  // what it has to (the affected person, capacity overflow, removed allocations, etc.).
+  // Pin still-valid assignments inside the rebuild window so only necessary work moves
+  // (affected people, capacity overflow, removed allocations, etc.).
   const pinnedByReq = new Map();
   if (rebuild) {
     const requirementByKey = new Map(requirements.map((req) => [reqKey(req), req]));

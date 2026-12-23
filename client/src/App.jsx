@@ -13,7 +13,6 @@ import BrandsPage from './pages/BrandsPage';
 import AllocationsPage from './pages/AllocationsPage';
 import LeavePage from './pages/LeavePage';
 import CoveragePage from './pages/CoveragePage';
-import SimulatorPage from './pages/SimulatorPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 
@@ -24,7 +23,7 @@ function Splash() {
         <BrandMark size={24} />
         <span className="splash-copy">
           <strong>RostIfy</strong>
-          <span>Restoring your sessionâ€¦</span>
+          <span>Restoring your session…</span>
         </span>
         <span className="spinner" aria-hidden="true" />
       </div>
@@ -43,12 +42,6 @@ function RequireAuth({ children }) {
 function RequireStaff({ children }) {
   const { user } = useAuth();
   if (user?.role === 'employee') return <Navigate to="/roster" replace />;
-  return children;
-}
-
-function RequireManager({ children }) {
-  const { isManager } = useAuth();
-  if (!isManager) return <Navigate to="/roster" replace />;
   return children;
 }
 
@@ -90,7 +83,6 @@ export default function App() {
               <Route path="allocations" element={<RequireStaff><AllocationsPage /></RequireStaff>} />
               <Route path="leave" element={<RequireStaff><LeavePage /></RequireStaff>} />
               <Route path="coverage" element={<RequireStaff><CoveragePage /></RequireStaff>} />
-              <Route path="simulator" element={<RequireManager><SimulatorPage /></RequireManager>} />
               <Route path="reports" element={<RequireStaff><ReportsPage /></RequireStaff>} />
               <Route path="settings" element={<RequireStaff><SettingsPage /></RequireStaff>} />
               <Route path="processes" element={<Navigate to="/brands" replace />} />

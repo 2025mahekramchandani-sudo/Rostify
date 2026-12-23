@@ -25,7 +25,6 @@ const RosterEntry = require('../src/models/RosterEntry');
 const LeaveRequest = require('../src/models/LeaveRequest');
 const Employee = require('../src/models/Employee');
 const AuditLog = require('../src/models/AuditLog');
-const ScenarioSimulation = require('../src/models/ScenarioSimulation');
 
 const MANAGER = { email: 'manager@rostify.work', password: 'Manager@123' };
 const LEAD_PASSWORD = 'PodLead@123';
@@ -216,7 +215,6 @@ describe('Authentication and session security', () => {
       ['get', '/api/settings/users'],
       ['post', '/api/rosters/generate'],
       ['post', '/api/leaves'],
-      ['get', '/api/simulations'],
     ];
     for (const [method, path] of paths) {
       const res = await emp.agent[method](path).send(method === 'post' ? { month: '2030-01' } : {});
@@ -266,11 +264,6 @@ describe('Role restrictions and pod-lead scoping', () => {
       ['get', '/api/settings/users', undefined],
       ['post', '/api/settings/users', { name: 'X', email: 'x@rostify.work', password: 'Password@123', role: 'manager' }],
       ['patch', `/api/settings/users/${anyId}`, { active: false }],
-      ['get', '/api/simulations', undefined],
-      ['post', '/api/simulations', { rosterId: anyId, change: { type: 'capacity_change', params: {} } }],
-      ['get', `/api/simulations/${anyId}`, undefined],
-      ['post', `/api/simulations/${anyId}/apply`, {}],
-      ['post', `/api/simulations/${anyId}/discard`, {}],
       ['get', '/api/reports/audit', undefined],
       ['post', '/api/leaves/comp-offs', { employee: s.emp['EMP-001']._id, earnedOn: '2027-07-01' }],
       ['post', `/api/leaves/${anyId}/approve`, {}],
@@ -433,7 +426,7 @@ describe('Employees, pods, brands, processes and allocations', () => {
       body: {
         empId: 'emp-t1',
         name: 'Test Employee',
-        email: 'Test.Employee@Pvn.Demo',
+        email: 'Test.Employee@Rostify.Work',
         designation: 'Associate – Client Operations',
         pod: s.podAlpha._id,
         skills: ['Customer Support', 'CRM'],
@@ -1072,270 +1065,6 @@ describe('Leave management and impact preview', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Scenario simulator (Scenario 7): non-mutation, before/after, apply, discard
-// ---------------------------------------------------------------------------
-describe('Scenario simulator: what-if without mutating real data', () => {
-  beforeAll(async () => {
-    s.augRoster = await generateRoster(AUGUST);
-    expect(s.augRoster.status).toBe('validated');
-    expect(s.augRoster.summary.critical).toBe(0);
-    expect(s.augRoster.summary.coveragePct).toBe(100);
-    s.augDate = nthWeekday(AUGUST, 2, 2); // second Tuesday of August 2027 (2027-08-10)
-    s.augNextDay = nthWeekday(AUGUST, 3, 2); // following Wednesday
-    s.augEntryCount = await RosterEntry.countDocuments({ roster: s.augRoster._id });
-    expect(s.augRoster.summary.assignments).toBeGreaterThan(0);
-    // 32 active employees x 31 days = 992 employee-days are always represented after a rebuild.
-    expect(s.augEntryCount).toBeGreaterThanOrEqual(992);
-  });
-
-  async function snapshot(rosterId) {
-    const [entries, roster, leaves, pooja, rituals] = await Promise.all([
-      RosterEntry.find({ roster: rosterId }).sort({ date: 1, employee: 1, process: 1, status: 1 }).lean(),
-      Roster.findById(rosterId).lean(),
-      LeaveRequest.find({}).sort({ _id: 1 }).lean(),
-      Employee.findById(s.emp['EMP-005']._id).lean(),
-      Employee.findById(s.emp['EMP-017']._id).lean(),
-    ]);
-    return {
-      entries: JSON.stringify(entries),
-      roster: { status: roster.status, version: roster.version, summary: JSON.stringify(roster.summary), updatedAt: String(roster.updatedAt) },
-      leaves: JSON.stringify(leaves),
-      pooja: JSON.stringify(pooja),
-      rituals: JSON.stringify(rituals),
-    };
-  }
-
-  it('simulates a leave request for a single-resource owner and reports before/after impact', async () => {
-    const res = await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.augRoster._id,
-        name: 'What if Pooja takes leave',
-        description: 'Owner of Pagdi & Co unavailable for one day.',
-        change: {
-          type: 'leave_request',
-          params: { employeeId: s.emp['EMP-005']._id, startDate: s.augDate, endDate: s.augDate, leaveType: 'Casual Leave' },
-        },
-      },
-    });
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    s.simGap = res.body.scenario;
-    const result = res.body.result;
-    expect(result.change.type).toBe('leave_request');
-    expect(result.change.label).toBe('Additional leave');
-    expect(result.base.rosterId).toBe(String(s.augRoster._id));
-    expect(result.impact).toMatchObject({
-      assignmentsRemoved: 2, // CS + NDR on Pagdi & Co
-      assignmentsAdded: 0,
-      gapsBefore: 0,
-      gapsAfter: 2,
-      newCritical: 2,
-      coveragePctBefore: 100,
-    });
-    expect(result.impact.coveragePctAfter).toBeLessThan(100);
-    expect(result.diff.removed).toHaveLength(2);
-    expect(result.diff.removed.every((entry) => entry.employee === String(s.emp['EMP-005']._id) && entry.date === s.augDate)).toBe(true);
-    expect(result.diff.newConflicts.map((item) => item.type)).toEqual(['no_coverage', 'no_coverage']);
-    expect(result.diff.unsatisfied).toHaveLength(2);
-    // 32 active employees x 31 days = 992 employee-days; two working rows became one leave row.
-    expect(new Set(result.entries.map((entry) => `${entry.employee}|${entry.date}`)).size).toBe(992);
-    expect(result.entries).toHaveLength(s.augEntryCount - 1);
-    const poojaDay = result.entries.find((entry) => entry.employee === String(s.emp['EMP-005']._id) && entry.date === s.augDate);
-    expect(poojaDay.status).toBe('leave');
-    expect(poojaDay.note).toContain('Casual Leave');
-    expect(result.entries.filter((entry) => entry.employee === String(s.emp['EMP-005']._id) && entry.date === s.augDate)).toHaveLength(1);
-    expect(result.affected.employees.map((item) => item.empId)).toContain('EMP-005');
-    expect(result.recommendations).toHaveLength(2);
-    expect(result.recommendations.every((item) => item.type === 'allocate' && item.candidates.length > 0)).toBe(true);
-    expect(result.recommendations[0].title).toContain('Add a backup resource for');
-    expect(result.summary).toContain('2 assignment(s) removed, 0 added');
-    expect(result.summary).toContain('2 new critical conflict(s)');
-  });
-
-  it('does not mutate the roster, entries, leave data or employee records during simulation', async () => {
-    const snap = await snapshot(s.augRoster._id);
-    expect(snap.roster.status).toBe('validated');
-    expect(snap.leaves).not.toContain('Simulated Leave');
-    expect(JSON.parse(snap.pooja).maxDailyWorkload).toBe(8);
-
-    // Run another simulation against the same roster and confirm nothing changed.
-    await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.augRoster._id,
-        change: { type: 'employee_unavailable', params: { employeeId: s.emp['EMP-005']._id, startDate: s.augDate, endDate: s.augDate } },
-      },
-    });
-    const after = await snapshot(s.augRoster._id);
-    expect(after).toEqual(snap);
-    const stored = await ScenarioSimulation.findById(s.simGap.id).lean();
-    expect(stored.status).toBe('simulated');
-  });
-
-  it('shows a shared process absorbing an absence with zero coverage loss and no new conflicts', async () => {
-    // Priya (Nimbu & Co CS) unavailable on Tuesday + Wednesday; Neha shares the same process.
-    const start = s.augDate;
-    const end = s.augNextDay;
-    const res = await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.augRoster._id,
-        name: 'Priya unavailable midweek',
-        change: { type: 'employee_unavailable', params: { employeeId: s.emp['EMP-017']._id, startDate: start, endDate: end, reason: 'Training' } },
-      },
-    });
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    const result = res.body.result;
-    expect(result.impact.gapsAfter).toBe(0);
-    expect(result.impact.coveragePctAfter).toBe(100);
-    expect(result.impact.newCritical).toBe(0);
-    expect(result.recommendations).toEqual([
-      expect.objectContaining({ type: 'none', title: 'No additional coverage risk detected' }),
-    ]);
-
-    // Every simulated day has Priya as unavailable and only Neha covering the Nimbu CS queue.
-    for (const date of [start, end]) {
-      const priya = result.entries.find((entry) => entry.employee === String(s.emp['EMP-017']._id) && entry.date === date);
-      expect(priya.status).toBe('leave');
-      const nimbuCs = s.processes['B-NIM:CS'];
-      const covering = result.entries.filter((entry) => entry.date === date && entry.status === 'working' && String(entry.process) === String(nimbuCs._id));
-      expect(covering.map((entry) => entry.employee)).toEqual([String(s.emp['EMP-018']._id)]);
-      const changed = result.diff.statusChanges.find((item) => item.employee === String(s.emp['EMP-017']._id) && item.date === date);
-      expect(changed.to).toBe('leave');
-    }
-    const baseOutside = await RosterEntry.countDocuments({ roster: s.augRoster._id, date: { $nin: [start, end] } });
-    expect(result.entries.filter((entry) => ![start, end].includes(entry.date))).toHaveLength(baseOutside);
-    expect(new Set(result.entries.map((entry) => `${entry.employee}|${entry.date}`)).size).toBe(992);
-  });
-
-  it('lists scenarios without heavy payloads and returns full detail on demand', async () => {
-    const list = await api('get', `/api/simulations?rosterId=${s.augRoster._id}`);
-    expect(list.status).toBe(200);
-    expect(list.body.scenarios.length).toBeGreaterThanOrEqual(3);
-    const row = list.body.scenarios.find((item) => String(item._id) === String(s.simGap.id));
-    expect(row.name).toBe('What if Pooja takes leave');
-    expect(row.result.impact.gapsAfter).toBe(2);
-    expect(row.result.entries).toBeUndefined();
-    expect(row.result.coverage).toBeUndefined();
-
-    const detail = await api('get', `/api/simulations/${s.simGap.id}`);
-    expect(detail.status).toBe(200);
-    expect(detail.body.scenario.result.entries).toHaveLength(s.augEntryCount - 1);
-    expect(new Set(detail.body.scenario.result.entries.map((entry) => `${entry.employee}|${entry.date}`)).size).toBe(992);
-    expect(detail.body.scenario.result.coverage.summary.gaps).toBe(2);
-    expect(detail.body.scenario.result.recommendations.length).toBeGreaterThan(0);
-  });
-
-  it('validates simulation inputs', async () => {
-    const noType = await api('post', '/api/simulations', {
-      body: { rosterId: s.augRoster._id, change: { params: {} } },
-    });
-    expect(noType.status).toBe(400);
-    const badType = await api('post', '/api/simulations', {
-      body: { rosterId: s.augRoster._id, change: { type: 'teleport', params: {} } },
-    });
-    expect(badType.status).toBe(400);
-    const badRange = await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.augRoster._id,
-        change: { type: 'leave_request', params: { employeeId: s.emp['EMP-005']._id, startDate: '2027-09-01', endDate: '2027-09-02' } },
-      },
-    });
-    expect(badRange.status).toBe(400);
-    expect(badRange.body.error).toContain('does not intersect');
-    const missingRoster = await api('post', '/api/simulations', {
-      body: { rosterId: '507f1f77bcf86cd799439011', change: { type: 'leave_request', params: {} } },
-    });
-    expect(missingRoster.status).toBe(404);
-  });
-
-  it('applies a simulation by persisting the change and creating a new validated draft version', async () => {
-    const before = await snapshot(s.augRoster._id);
-    const applied = await api('post', `/api/simulations/${s.simGap.id}/apply`, { body: {} });
-    expect(applied.status, JSON.stringify(applied.body)).toBe(200);
-    expect(applied.body.facts).toEqual(['Created approved Casual Leave for Pooja Bhatt (1 day(s)).']);
-    expect(applied.body.roster.month).toBe(AUGUST);
-    expect(applied.body.roster.version).toBe(2);
-    expect(applied.body.roster.status).toBe('validated');
-    expect(applied.body.roster.sourceSimulation).toBe(String(s.simGap.id));
-    expect(applied.body.roster.notes).toContain('Created from simulation');
-    expect(applied.body.roster.summary.critical).toBeGreaterThanOrEqual(2);
-    expect(applied.body.coverage.gaps).toBe(2);
-    s.appliedRoster = applied.body.roster;
-
-    // Source data really changed in the database.
-    const leave = await LeaveRequest.findOne({ employee: s.emp['EMP-005']._id, startDate: s.augDate, status: 'approved' }).lean();
-    expect(leave).toBeTruthy();
-    expect(leave.decisionNote).toBe(`Applied from simulation ${s.simGap.id}`);
-
-    // Base draft archived, new draft built from the simulated entries.
-    const base = await Roster.findById(s.augRoster._id).lean();
-    expect(base.status).toBe('archived');
-    expect(base.notes).toContain(`Superseded by applied simulation ${s.simGap.id}`);
-    expect(JSON.stringify(base.summary)).toBe(JSON.parse(before.roster.summary) && before.roster.summary);
-    const newEntries = await RosterEntry.find({ roster: s.appliedRoster._id }).lean();
-    expect(newEntries).toHaveLength(s.augEntryCount - 1);
-    expect(new Set(newEntries.map((entry) => `${entry.employee}|${entry.date}`)).size).toBe(992);
-    expect(newEntries.every((entry) => entry.source === 'simulation')).toBe(true);
-    const newBase = await Roster.findById(s.appliedRoster._id).lean();
-    expect(String(newBase.sourceSimulation)).toBe(String(s.simGap.id));
-
-    const stored = await ScenarioSimulation.findById(s.simGap.id).lean();
-    expect(stored.status).toBe('applied');
-    expect(String(stored.appliedRoster)).toBe(String(s.appliedRoster._id));
-
-    const applyAudit = await AuditLog.findOne({ action: 'simulation.apply', entityId: s.simGap.id }).lean();
-    expect(applyAudit).toBeTruthy();
-    expect(applyAudit.roster).toBeTruthy();
-
-    const again = await api('post', `/api/simulations/${s.simGap.id}/apply`, { body: {} });
-    expect(again.status).toBe(409);
-    expect(again.body.error).toContain('already been applied');
-
-    const archivedBase = await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.augRoster._id,
-        change: { type: 'capacity_change', params: { employeeId: s.emp['EMP-003']._id, maxDailyWorkload: 8 } },
-      },
-    });
-    expect(archivedBase.status).toBe(409);
-    expect(archivedBase.body.error).toContain('Archived rosters cannot be simulated against');
-  });
-
-  it('applying a capacity simulation only happens on apply; discarding leaves source data intact', async () => {
-    const res = await api('post', '/api/simulations', {
-      body: {
-        rosterId: s.appliedRoster._id,
-        name: 'What if Mohit drops to 8 units',
-        change: { type: 'capacity_change', params: { employeeId: s.emp['EMP-003']._id, maxDailyWorkload: 8 } },
-      },
-    });
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    const sim = res.body.scenario;
-    expect(res.body.result.impact.assignmentsRemoved).toBeGreaterThan(0);
-    expect(res.body.result.impact.gapsAfter).toBeGreaterThan(0);
-    expect(res.body.result.impact.newCritical).toBeGreaterThanOrEqual(1);
-    expect(res.body.result.recommendations.length).toBeGreaterThan(0);
-
-    // Still 12 units in the database until the simulation is applied.
-    expect((await Employee.findById(s.emp['EMP-003']._id).lean()).maxDailyWorkload).toBe(12);
-
-    const discarded = await api('post', `/api/simulations/${sim.id}/discard`, { body: {} });
-    expect(discarded.status).toBe(200);
-    expect(discarded.body.scenario.status).toBe('discarded');
-    expect((await Employee.findById(s.emp['EMP-003']._id).lean()).maxDailyWorkload).toBe(12);
-
-    const cannotApply = await api('post', `/api/simulations/${sim.id}/apply`, { body: {} });
-    expect(cannotApply.status).toBe(409);
-    expect(cannotApply.body.error).toContain('Discarded simulations');
-    const cannotDiscard = await api('post', `/api/simulations/${sim.id}/discard`, { body: {} });
-    expect(cannotDiscard.status).toBe(200); // discarding is idempotent for an already-discarded scenario
-
-    // The target draft is untouched by the discarded simulation.
-    const roster = await Roster.findById(s.appliedRoster._id).lean();
-    expect(roster.status).toBe('validated');
-    expect(roster.version).toBe(2);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Coverage, dashboard, reports, settings, holidays, availability
 // ---------------------------------------------------------------------------
 describe('Coverage, reports, settings and supporting modules', () => {
@@ -1468,7 +1197,7 @@ describe('Coverage, reports, settings and supporting modules', () => {
     expect(res.status).toBe(200);
     expect(res.body.logs.length).toBeGreaterThan(30);
     const actions = new Set(res.body.logs.map((log) => log.action));
-    for (const expected of ['roster.generate', 'roster.publish', 'roster.entry.change', 'leave.approve', 'simulation.apply', 'simulation.discard', 'employee.create', 'auth.login']) {
+    for (const expected of ['roster.generate', 'roster.publish', 'roster.entry.change', 'leave.approve', 'employee.create', 'auth.login']) {
       expect(actions.has(expected), expected).toBe(true);
     }
     const sorted = [...res.body.logs].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

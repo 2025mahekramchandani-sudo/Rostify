@@ -21,7 +21,6 @@ const rosterSchema = new mongoose.Schema(
       requiredShifts: { type: Number, default: 0 },
       filledShifts: { type: Number, default: 0 },
     },
-    sourceSimulation: { type: mongoose.Schema.Types.ObjectId, ref: 'ScenarioSimulation', default: null },
     validatedAt: { type: Date, default: null },
   },
   { timestamps: true }

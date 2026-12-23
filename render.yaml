@@ -36,7 +36,8 @@ services:
       # (same-origin requests don't need CORS, but keep this set correctly).
       - key: CLIENT_URL
         sync: false
-      # Only needed if you seed through Render; local seeding uses server/.env.
+      # Optional overrides for seeded demo accounts. Leave blank to use the
+      # documented demo credentials; the server auto-seeds an empty database.
       - key: SEED_MANAGER_EMAIL
         sync: false
       - key: SEED_MANAGER_PASSWORD

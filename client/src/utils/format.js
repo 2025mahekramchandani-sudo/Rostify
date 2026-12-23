@@ -276,9 +276,6 @@ const AUDIT_ACTION_LABELS = {
   'roster.suggestion.rejected': 'Rejected suggestion',
   'conflict.acknowledged': 'Acknowledged conflict',
   'conflict.open': 'Reopened conflict',
-  'simulation.create': 'Ran simulation',
-  'simulation.apply': 'Applied simulation',
-  'simulation.discard': 'Discarded simulation',
   'rules.update': 'Updated operating rules',
   'user.create': 'Created user account',
   'user.update': 'Updated user account',
@@ -302,16 +299,5 @@ export const LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Comp 
 export const AUDIT_ENTITY_TYPES = [
   'Roster', 'RosterEntry', 'RosterSuggestion', 'Employee', 'Pod', 'Brand', 'Process',
   'ResourceAllocation', 'LeaveRequest', 'CompOff', 'PublicHoliday', 'ConflictRecord',
-  'ScenarioSimulation', 'OperatingRule', 'User',
-];
-
-export const SIM_CHANGE_TYPES = [
-  { value: 'leave_request', label: 'Leave request', hint: 'Simulate a leave for an employee over a date range.' },
-  { value: 'employee_unavailable', label: 'Employee unavailable', hint: 'Mark an employee unavailable over a date range.' },
-  { value: 'weekly_off_change', label: 'Weekly off change', hint: 'Move an employee’s preferred weekly off days.' },
-  { value: 'transfer', label: 'Pod transfer', hint: 'Move an employee to another pod.' },
-  { value: 'allocation_change', label: 'Allocation change', hint: 'Add or remove a process allocation.' },
-  { value: 'brand_calendar_change', label: 'Brand calendar change', hint: 'Change a brand’s operating days or holiday policy.' },
-  { value: 'min_coverage_change', label: 'Minimum staffing change', hint: 'Change minimum staffing for a process.' },
-  { value: 'capacity_change', label: 'Capacity change', hint: 'Change an employee’s daily workload capacity.' },
+  'OperatingRule', 'User',
 ];

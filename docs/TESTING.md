@@ -2,143 +2,113 @@
 
 ## Automated tests
 
-### Server â€” `npm test` (root) / `npx vitest run` (in `server/`)
+### Server — `npm test` (root) / `npx vitest run` (in `server/`)
 
 - **Runner:** Vitest 2.1 (`globals: true`, `server/vitest.config.js`) with
   **Supertest** against the Express app and a **real MongoDB test database**
   (`MONGODB_URI_TEST` or `roster_intelligence_test`). `beforeAll` drops and
   force-seeds the test database with `NODE_ENV=test`; `afterAll` drops it and
   disconnects.
-- **Result:** **84 / 84 tests passing** across 2 files (27 scheduler + 57 API). Verified on this machine with `npm run test:client` and `npm test` (API run also verified with `npx vitest run tests/api.test.js --pool=forks` due a local tinypool worker-exit flake on Windows; the assertions passed).
+- **Result:** **77 / 77 tests passing** across 2 files (27 scheduler + 50 API).
+  On Windows, run the files individually with `--pool=forks` to avoid a local
+  tinypool worker-exit flake:
+  - `npx vitest run tests/scheduler.test.js --pool=forks` — 27/27 passed
+  - `npx vitest run tests/api.test.js --pool=forks` — 50/50 passed
 
-`server/tests/scheduler.test.js` â€” 27 pure engine/validation tests (no HTTP):
+`server/tests/scheduler.test.js` — 27 pure engine/validation tests (no HTTP):
 
 | Group | Scenarios covered |
 | --- | --- |
-| Scenario 1 â€” single-resource brand | Monâ€“Sat requirements, single owner covers all operating days, Sundays off, determinism (identical inputs â†’ identical output), owner on leave â†’ unsatisfied + critical, backup used/suggested. |
-| Scenario 2 â€” multi-resource shared process | Exactly `required` people per day, no double counting, one weekly off per employee per week without losing coverage, balanced load, scaling when staffing exceeds the pool. |
-| Scenario 3 â€” one employee, several processes | No duplicate process/day, daily capacity respected, capacity blocks reported, single-process-per-day rule, overlapping shift windows ignored. |
-| Scenario 4 â€” Sundays and holidays | 7-day brand coverage, offs on preferred day, coverage protected over offs for a lone worker, closed-on-holiday brands unstaffed and marked `holiday`, open-on-holiday brands staffed, day-specific `minStaffingByDay` overrides. |
-| Scenario 5 â€” cross-brand work | Combined units against one daily capacity (8 vs 4 unit limits), per-date capacity/availability changes isolated to those dates. |
-| Scenario 6 â€” validation of tampered rosters | Clean roster passes; flags leave conflict, duplicate, capacity exceeded, missing allocation, skill mismatch, calendar conflict and inactive employee; catches approved leave/unavailable overrides on manual rows. |
-| Scenario 7 â€” simulation inputs | Re-scheduling only affected dates keeps other dates intact; mid-month rebuild balances weekly offs already taken earlier in the month. |
+| Scenario 1 — single-resource brand | Mon–Sat requirements, single owner covers all operating days, Sundays off, determinism (identical inputs → identical output), owner on leave → unsatisfied + critical, backup used/suggested. |
+| Scenario 2 — multi-resource shared process | Exactly `required` people per day, no double counting, one weekly off per employee per week without losing coverage, balanced load, scaling when staffing exceeds the pool. |
+| Scenario 3 — one employee, several processes | No duplicate process/day, daily capacity respected, capacity blocks reported, single-process-per-day rule, overlapping shift windows ignored. |
+| Scenario 4 — Sundays and holidays | 7-day brand coverage, offs on preferred day, coverage protected over offs for a lone worker, closed-on-holiday brands unstaffed and marked `holiday`, open-on-holiday brands staffed, day-specific `minStaffingByDay` overrides. |
+| Scenario 5 — cross-brand work | Combined units against one daily capacity (8 vs 4 unit limits), per-date capacity/availability changes isolated to those dates. |
+| Scenario 6 — validation of tampered rosters | Clean roster passes; flags leave conflict, duplicate, capacity exceeded, missing allocation, skill mismatch, calendar conflict and inactive employee; catches approved leave/unavailable overrides on manual rows. |
+| Scenario 7 — partial rebuild of affected dates | Re-scheduling only affected dates keeps other dates intact; mid-month rebuild balances weekly offs already taken earlier in the month. |
 
-`server/tests/api.test.js` â€” 57 integration tests over the HTTP API:
+`server/tests/api.test.js` — 50 integration tests over the HTTP API:
 
-- **Auth & session bootstrap/security (8):** health endpoint, public anonymous session probe (`GET /auth/session` returns 200 for anonymous/invalid-token and authenticated payload for valid session), 401 on every protected
-  area, generic invalid-credential error + failed-login audit, input
-  requirement, cookie login with env-seeded credentials, Bearer fallback,
-  logout invalidates cookie.
+- **Auth & session security (10):** health endpoint, public anonymous session
+  probe (`GET /auth/session` returns 200 for anonymous/invalid-token and the
+  authenticated payload for a valid session), 401 on every protected area,
+  generic invalid-credential error + failed-login audit, input requirements,
+  cookie login with env-seeded credentials, Bearer fallback, logout clears the
+  session, employee login restricted to own roster, employee blocked from staff
+  endpoints with 403.
 - **Role restrictions & pod-lead scoping (10):** pod-lead identity; 403 on every
-  manager-only endpoint; read rules but cannot change them; employees, pods,
+  manager-only endpoint; read rules but cannot change them; employees, pods and
   allocations filtered to own pod; roster detail scoped and cross-pod filter
   rejected; coverage limited to pod-allocated processes; reports/leaves/comp-offs
   scoped; pod lead leave forced to pending; pod lead suggestions only for own pod.
 - **Org CRUD (8):** employee create/validate/update/soft-deactivate, duplicate
   e-mail, invalid ids; pod create/duplicate/refuse closing staffed pod; brand +
   process validation; allocation validation/duplicates/capacity; allocation
-  create/list/remove with `syncEmployeeAllocations` + audit; brand calendar
-  update triggers revalidation of open rosters; deactivation.
+  create/list/remove with capacity sync + audit; brand calendar update triggers
+  revalidation of open rosters; deactivation.
 - **Roster lifecycle (6):** generate validated 100%-coverage roster; reject
   invalid manual assignments; revalidate after manual edit and restore clean;
   delete entry falls back to unassigned + flags gap; publish archives older
   published version and becomes immutable (409); refuses publish with critical
-  conflicts and regenerates a new draft version.
+  conflicts and regenerates a replacement draft.
 - **Leave & comp-off (7):** impact preview for a single-resource owner;
   overlapping request and duplicate approval blocked; approve applies impact and
   returns critical conflicts; reject/cancel audited; date/employee validation;
   comp-off balance enforcement; cancelling approved Comp Off returns credit.
-- **Scenario simulator (7):** Pooja leave diagnostic (2 assignments removed, 0
-  added, 2 gaps, 2 new critical conflicts, coverage 100â†’99.8%); no mutation of
-  rosters/entries/leaves/employees during simulation; shared process absorbs an
-  absence with no loss; list strips heavy payloads, detail returns full result;
-  input validation; apply creates a new validated draft version; capacity apply
-  vs discard leaves base data intact.
-- **Coverage, reports, settings & supporting modules (9):** dashboard stats and
-  pod-lead dashboard scoping (processes, coverage, staffing); coverage report +
-  conflict acknowledgement; report summary; CSV exports (roster/coverage/leaves/
-  employees); audit trail with filters; operating rule read/validation and
-  revalidation of open rosters; user account management (manager/pod-lead,
-  password hashing, cannot deactivate self); public holiday scope validation;
-  availability overrides.
+- **Coverage, reports, settings & supporting modules (9):** dashboard stats;
+  coverage report + conflict acknowledgement; report summary; CSV exports
+  (roster/coverage/leaves/employees); audit trail with filters; operating rule
+  read/validation and revalidation of open rosters; user account management
+  (manager/pod-lead, password hashing, cannot deactivate self); public holiday
+  scope validation; availability overrides.
 
-### Client â€” `npm run test:client` / `npx vitest run` (in `client/`)
+### Client — `npm run test:client` / `npx vitest run` (in `client/`)
 
 - **Result:** 4 / 4 tests passing (`client/src/utils/format.test.js`) covering
   UTC-free date parsing/formatting, month shifting, `monthDatesList`, and
   `daysInMonth`/`isDate`/`isMonth` helpers used by every calendar view.
-- `npm run build` (Vite production build) completes cleanly: ~1600 modules,
-  `dist/index.html` + one CSS bundle (~49 kB) + one JS bundle (~486 kB, ~128 kB
+- `npm run build` (Vite production build) completes cleanly: 1601 modules,
+  `dist/index.html` + one CSS bundle (~128 kB) + one JS bundle (~436 kB, ~118 kB
   gzip).
 
-## Manual browser verification performed
+## Browser verification performed
 
-Verified in the built-in Chromium browser against the production build served
-by Express on `http://localhost:4000` (seed data, `NODE_ENV=development`):
+Verified in headless Chromium against the running app (seed data):
 
-- **Login** as manager (`manager@rostify.work`) via the demo credential card;
-  login page renders the colorful split hero + demo account cards; initial session bootstrap uses `GET /api/auth/session` (anonymous returns 200, no stuck â€œRestoring your sessionâ€¦â€ screen).
-- **Manager walkthrough (all 12 modules):** every route (`/`, `/roster`,
-  `/employees`, `/pods`, `/brands`, `/processes`, `/allocations`, `/leave`,
-  `/coverage`, `/simulator`, `/reports`, `/settings`) rendered with its real
-  title, data and no error state.
-  - Roster (Jan 2027 draft): 992 employee-day cells (31 days Ã— 32 employees),
-    statuses WO/LV/HL and process chips rendered, view tabs, filters, version
-    panel (100%, 931/931, 0 critical) and actions (Validate / Publish / Export)
-    visible; **cell click opened the Day Editor modal** with existing entries,
-    status/process/note fields and Save/Remove actions; December 2026 (published
-    v1) opened **read-only** (`Read-only roster`, no Save/Remove).
-  - Coverage: 1,116 heatmap cells (965 adequate, 151 closed); clicking a cell
-    opened the cell detail modal with assigned employee rows.
-  - Simulator: created a **Leave request** for Pooja Bhatt (EMP-005) on
-    2026-12-21; result showed 100% â†’ 99.8% coverage, 0 â†’ 2 unmet shifts,
-    2 assignments removed / 0 added, 2 new critical, and two backup
-    recommendations; **Discard** succeeded (`Scenario discarded. No roster was
-    changed.`, status `Discarded` in the scenario list and an audit row
-    `simulation.discard`). A bug where create returned `scenario.id` instead of
-    the Mongo `_id` (causing `Invalid _id` on discard) was found and fixed;
-    re-tested successfully.
-  - Reports: Monthly summary rendered snapshot/version/coverage/utilisation/
-    leave tables and 5 stat cards; **Roster CSV** export downloaded (`Roster CSV
-    downloaded.`); Audit trail tab listed mutations, expanded a row to show the
-    `AFTER` JSON block.
-  - Settings: Operating rules form loaded all 7 numeric/organisational values +
-    3 policy switches; **User accounts** listed the 5 seeded users and the
-    Create user modal opened with the expected fields.
-  - Leave: requests table listed seeded requests; **Impact** modal opened with
-    impact stats and the published-roster warning.
-- **Pod lead walkthrough** (`lead.alpha@pvn.demo`): sidebar and nav show
-  11 modules (no Scenario Simulator), user chip reads `Pod Lead Â· Alpha`,
-  Overview hero is scoped to the Alpha pod. A defect was found here â€” the pod
-  lead's dashboard coverage showed 36.7% (342/931) because requirements were
-  computed organisation-wide while entries were pod-scoped. Fixed in
-  `dashboard.service.js` (coverage context now filtered to pod-allocated
-  processes) and locked with new assertions in `api.test.js`; after reload the
-  pod lead Overview showed **100%, 342/342 shifts covered, 0 gaps, 7 brands,
-  14 processes**. No network requests â‰¥400 after reload; no React runtime errors.
-
-### Visual / responsive checks
-
-- Browser viewport was 800Ã—600 CSS px (dpr 2): captured full screenshots of the
-  pod-lead Overview and the open off-canvas navigation drawer (11 links, role
-  footer `Pod Lead Access Â· Scoped to Alpha`) â€” layout, charts, stat cards and
-  drawer render correctly at tablet width.
-- Desktop layout was rendered at 1440Ã—1090 via a same-origin iframe inside the
-  same browser session and captured: sidebar visible with all 12 modules, Topbar
-  month navigator, Roster planner header/version panel/stat strip/filters and
-  the 31-day calendar grid with pod groupings all lay out correctly.
-- The 480px phone breakpoint and additional browsers (Firefox/Safari) were not
-  exercised visually; the CSS breakpoints exist but are unverified beyond the
-  800px check. See *Limitations* below.
+- **Manager login** via `POST /api/auth/login`; session restored and routed to
+  `/`.
+- **Dashboard** (`/`): greeting/status hero, exactly 3 KPI cards, 7-row
+  coverage watchlist and 3-row action queue; header theme toggle present.
+- **Theme toggle:** clicking the header toggle switches `<html data-theme>`
+  from `light` to `dark`, sets `localStorage['rostify.theme'] = 'dark'` and
+  `color-scheme: dark`, swaps body/sidebar/card/hero text colours, and survives
+  a full page reload (restored before first paint by the inline script in
+  `client/index.html`). Toggling back restores light and updates storage.
+- **Dark-theme routes:** `/roster`, `/coverage`, `/employees`, `/allocations`,
+  `/leave`, `/pods`, `/brands`, `/reports`, `/settings` all render with dark
+  surfaces, readable text and themed charts/heatmap; no mojibake or banned
+  copy ("What-If", "Time off", "Simulator") in rendered text.
+- **Roster Board (December 2026, published):** read-only view with 992
+  employee-day cells, 2 actions (Generate new draft / Export CSV), no version
+  block or version wording in the page; selects render a single non-repeating
+  arrow in both themes.
+- **Coverage Radar:** 1,116 heatmap cells, legend swatches (Covered /
+  Understaffed / No coverage / Closed) and chart use theme variables.
+- **Routing:** `/processes` redirects to `/brands`; `/simulator` renders the
+  NotFound card inside the shell (no simulator route or nav item exists).
+- **Mobile:** at 390×844 the header theme toggle is visible and inside the
+  viewport, the sidebar is not rendered open, and horizontal overflow is 0.
+- **Console/network:** no runtime exceptions, console errors or HTTP ≥ 400
+  responses during the smoke run.
 
 ## Known limitations of verification
 
-- No E2E browser-automation suite is checked in; the browser walkthrough above
-  was performed manually with the agent browser tools, not as repeatable CI
-  tests.
-- Visual verification covered 800px (tablet) and 1440px (desktop) widths only,
-  not physical phones or other browsers.
+- No E2E browser-automation suite is checked in; browser verification was
+  performed manually with ad-hoc CDP scripts, not as repeatable CI tests.
+- Visual verification covered desktop 1440px and phone 390px widths in
+  Chromium only; Firefox/Safari and physical devices were not tested.
 - The CSV export download was confirmed by the client success toast and the API
-  tests validate CSV responses and headers; the saved file contents were not
-  re-opened in a spreadsheet.
-- No deployment was performed, so no live-environment smoke test exists.
+  tests validate CSV responses; saved file contents were not re-opened in a
+  spreadsheet.
+- No deployment was performed from this workspace during verification, so no
+  live-environment smoke test was run.

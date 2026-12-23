@@ -4,6 +4,18 @@ import { currentMonth, isMonth } from '../utils/format';
 const UiContext = createContext(null);
 
 const STORAGE_KEY = 'rostify.selectedMonth';
+const THEME_KEY = 'rostify.theme';
+
+function initialTheme() {
+  try {
+    const stored = window.localStorage.getItem(THEME_KEY);
+    if (stored === 'dark' || stored === 'light') return stored;
+  } catch {
+    /* storage may be unavailable */
+  }
+  const attr = typeof document !== 'undefined' ? document.documentElement.dataset.theme : null;
+  return attr === 'dark' ? 'dark' : 'light';
+}
 
 function initialMonth() {
   try {
@@ -17,6 +29,7 @@ function initialMonth() {
 
 export function UiProvider({ children }) {
   const [month, setMonthState] = useState(initialMonth);
+  const [theme, setThemeState] = useState(initialTheme);
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());
 
@@ -29,6 +42,16 @@ export function UiProvider({ children }) {
   }, [month]);
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* ignore */
+    }
+  }, [theme]);
+
+  useEffect(() => {
     const map = timers.current;
     return () => {
       map.forEach((timer) => clearTimeout(timer));
@@ -38,6 +61,10 @@ export function UiProvider({ children }) {
 
   const setMonth = useCallback((next) => {
     if (isMonth(next)) setMonthState(next);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((current) => (current === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const dismiss = useCallback((id) => {
@@ -69,7 +96,10 @@ export function UiProvider({ children }) {
     [pushToast]
   );
 
-  const value = useMemo(() => ({ month, setMonth, toasts, toast, dismissToast: dismiss }), [month, setMonth, toasts, toast, dismiss]);
+  const value = useMemo(
+    () => ({ month, setMonth, theme, toggleTheme, toasts, toast, dismissToast: dismiss }),
+    [month, setMonth, theme, toggleTheme, toasts, toast, dismiss]
+  );
 
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }

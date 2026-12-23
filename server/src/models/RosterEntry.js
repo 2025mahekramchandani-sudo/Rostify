@@ -13,7 +13,7 @@ const entrySchema = new mongoose.Schema(
     brand: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', default: null },
     process: { type: mongoose.Schema.Types.ObjectId, ref: 'Process', default: null },
     workloadUnits: { type: Number, default: 0 },
-    source: { type: String, enum: ['engine', 'manual', 'simulation', 'import'], default: 'engine' },
+    source: { type: String, enum: ['engine', 'manual', 'import'], default: 'engine' },
     note: { type: String, default: '' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },

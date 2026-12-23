@@ -5,7 +5,7 @@ import {
   CalendarRange,
   Eye,
   EyeOff,
-  FlaskConical,
+  CalendarOff,
   LockKeyhole,
   LogIn,
   ShieldCheck,
@@ -26,7 +26,7 @@ const DEMO_ACCOUNTS = [
 const FEATURES = [
   { icon: CalendarRange, title: 'Colour-coded monthly roster', text: 'Working, off, leave and holiday days at a glance.' },
   { icon: Sparkles, title: 'Clear coverage signals', text: 'Spot gaps early and know exactly what needs attention.' },
-  { icon: FlaskConical, title: 'Safe what-if planning', text: 'Test roster changes before applying a new draft.' },
+  { icon: CalendarOff, title: 'Leave requests in one place', text: 'Raise, review and track time away without losing coverage.' },
   { icon: ShieldCheck, title: 'Role-aware access', text: 'Managers plan, pod leads focus, employees see their month.' },
 ];
 

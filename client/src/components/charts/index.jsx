@@ -29,7 +29,7 @@ export function DonutChart({ data = [], size = 172, thickness = 20, centerValue,
   return (
     <div className="donut-wrap">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={centerLabel || 'Distribution chart'} style={{ flexShrink: 0 }}>
-        <circle cx={center} cy={center} r={radius} fill="none" stroke="#ece9fb" strokeWidth={thickness} />
+        <circle cx={center} cy={center} r={radius} fill="none" stroke="var(--donut-track)" strokeWidth={thickness} />
         {total > 0 &&
           data.map((item) => {
             const value = Number(item.value) || 0;
@@ -55,10 +55,10 @@ export function DonutChart({ data = [], size = 172, thickness = 20, centerValue,
               </circle>
             );
           })}
-        <text x={center} y={center - 2} textAnchor="middle" fill="#1c1b3a" fontSize={size > 150 ? 24 : 20} fontWeight="730" letterSpacing="-0.5">
+        <text x={center} y={center - 2} textAnchor="middle" fill="var(--chart-value)" fontSize={size > 150 ? 24 : 20} fontWeight="730" letterSpacing="-0.5">
           {total > 0 ? centerValue ?? total : '—'}
         </text>
-        <text x={center} y={center + 16} textAnchor="middle" fill="#76749a" fontSize="11" fontWeight="600">
+        <text x={center} y={center + 16} textAnchor="middle" fill="var(--chart-text)" fontSize="11" fontWeight="600">
           {total > 0 ? centerLabel || 'Total' : emptyLabel}
         </text>
       </svg>
@@ -106,8 +106,8 @@ export function ColumnChart({ data = [], height = 200, color = '#6d4aff', yMax, 
         const y = margin.top + plotH * (1 - ratio);
         return (
           <g key={ratio}>
-            <line x1={margin.left} x2={width - margin.right} y1={y} y2={y} stroke="#e7e4f6" strokeDasharray={ratio === 0 ? undefined : '3 4'} />
-            <text x={margin.left - 7} y={y + 3.5} textAnchor="end" fontSize="10" fill="#76749a">
+            <line x1={margin.left} x2={width - margin.right} y1={y} y2={y} stroke="var(--chart-grid)" strokeDasharray={ratio === 0 ? undefined : '3 4'} />
+            <text x={margin.left - 7} y={y + 3.5} textAnchor="end" fontSize="10" fill="var(--chart-text)">
               {tickLabel(max * ratio)}
             </text>
           </g>
@@ -126,12 +126,12 @@ export function ColumnChart({ data = [], height = 200, color = '#6d4aff', yMax, 
               <title>{item.title || `${item.label}: ${valueFormatter ? valueFormatter(value) : value}${unit}`}</title>
             </rect>
             {withValues && value > 0 && (
-              <text x={x + barW / 2} y={y - 5} textAnchor="middle" fontSize="10" fill="#3f3d66" fontWeight="600">
+              <text x={x + barW / 2} y={y - 5} textAnchor="middle" fontSize="10" fill="var(--chart-value)" fontWeight="600">
                 {valueFormatter ? valueFormatter(value) : value}
               </text>
             )}
             {showLabel && (
-              <text x={margin.left + index * slot + slot / 2} y={height - 9} textAnchor="middle" fontSize="10" fill="#76749a">
+              <text x={margin.left + index * slot + slot / 2} y={height - 9} textAnchor="middle" fontSize="10" fill="var(--chart-text)">
                 {item.label}
               </text>
             )}
@@ -164,8 +164,8 @@ export function CoverageChart({ days = [], height = 216 }) {
         const y = margin.top + plotH * (1 - ratio);
         return (
           <g key={ratio}>
-            <line x1={margin.left} x2={width - margin.right} y1={y} y2={y} stroke="#e7e4f6" strokeDasharray={ratio === 0 ? undefined : '3 4'} />
-            <text x={margin.left - 7} y={y + 3.5} textAnchor="end" fontSize="10" fill="#76749a">
+            <line x1={margin.left} x2={width - margin.right} y1={y} y2={y} stroke="var(--chart-grid)" strokeDasharray={ratio === 0 ? undefined : '3 4'} />
+            <text x={margin.left - 7} y={y + 3.5} textAnchor="end" fontSize="10" fill="var(--chart-text)">
               {tickLabel(max * ratio)}
             </text>
           </g>
@@ -185,15 +185,15 @@ export function CoverageChart({ days = [], height = 216 }) {
         const dayNum = Number(day.date.slice(8, 10));
         return (
           <g key={day.date}>
-            {trackH > 0 && <rect x={x} y={baseY - trackH} width={barW} height={trackH} rx={3} fill="#e9e5fb" />}
+            {trackH > 0 && <rect x={x} y={baseY - trackH} width={barW} height={trackH} rx={3} fill="var(--chart-track)" />}
             {filledH > 0 && <rect x={x} y={baseY - filledH} width={barW} height={filledH} rx={3} fill={fillColor} opacity="0.95" />}
             {gapH > 0.5 && <rect x={x} y={baseY - trackH} width={barW} height={Math.max(gapH, 2)} rx={2} fill="#f43f5e" opacity="0.8" />}
-            {required === 0 && <circle cx={x + barW / 2} cy={baseY - 2} r="1.8" fill="#cfc9f0" />}
+            {required === 0 && <circle cx={x + barW / 2} cy={baseY - 2} r="1.8" fill="var(--chart-empty-dot)" />}
             <rect x={margin.left + index * slot} y={margin.top} width={slot} height={plotH} fill="transparent">
               <title>{`${day.date} · ${assigned}/${required} covered (${day.pct}%)`}</title>
             </rect>
             {showLabel && (
-              <text x={margin.left + index * slot + slot / 2} y={height - 9} textAnchor="middle" fontSize="10" fill="#76749a">
+              <text x={margin.left + index * slot + slot / 2} y={height - 9} textAnchor="middle" fontSize="10" fill="var(--chart-text)">
                 {dayNum}
               </text>
             )}

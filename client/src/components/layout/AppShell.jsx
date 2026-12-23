@@ -6,14 +6,15 @@ import {
   ChevronLeft,
   ChevronRight,
   FileBarChart2,
-  FlaskConical,
   Layers,
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Network,
   Settings,
   ShoppingBag,
+  Sun,
   Users,
   X,
 } from 'lucide-react';
@@ -27,10 +28,9 @@ export const NAV_SECTIONS = [
   {
     label: 'Plan',
     items: [
-      { to: '/', label: 'Control Room', icon: LayoutDashboard, end: true, title: 'Control room', subtitle: 'Live staffing pulse and actions for the selected month', usesMonth: true },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, title: 'Dashboard', subtitle: 'Live staffing pulse and actions for the selected month', usesMonth: true },
       { to: '/roster', label: 'Roster Board', icon: CalendarDays, title: 'Roster board', subtitle: 'Build, review and publish monthly schedules', usesMonth: true },
       { to: '/coverage', label: 'Coverage Radar', icon: CalendarDays, title: 'Coverage radar', subtitle: 'Find staffing gaps before they become problems', usesMonth: true },
-      { to: '/simulator', label: 'What-If Lab', icon: FlaskConical, title: 'What-if lab', subtitle: 'Test changes safely before applying them', usesMonth: true, managerOnly: true },
     ],
   },
   {
@@ -38,7 +38,7 @@ export const NAV_SECTIONS = [
     items: [
       { to: '/employees', label: 'People', icon: Users, title: 'People', subtitle: 'Team members, skills and availability', usesMonth: false },
       { to: '/allocations', label: 'Assignments', icon: Network, title: 'Assignments', subtitle: 'Who is mapped to which client work', usesMonth: false },
-      { to: '/leave', label: 'Time Off', icon: CalendarOff, title: 'Time off', subtitle: 'Leave requests, holidays and comp-offs', usesMonth: true },
+      { to: '/leave', label: 'Leave', icon: CalendarOff, title: 'Leave', subtitle: 'Leave requests, holidays and comp-offs', usesMonth: true },
     ],
   },
   {
@@ -56,7 +56,7 @@ const ALL_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
 export default function AppShell() {
   const { user, isManager, logout } = useAuth();
-  const { month, setMonth } = useUi();
+  const { month, setMonth, theme, toggleTheme } = useUi();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -172,6 +172,7 @@ export default function AppShell() {
               )}
             </div>
           )}
+          <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} className="theme-toggle bordered" onClick={toggleTheme} />
           <div className="user-chip" title={`${user?.name || ''} · ${user?.email || ''}`}>
             <span className="avatar">{initials(user?.name)}</span>
             <span className="user-chip-text">

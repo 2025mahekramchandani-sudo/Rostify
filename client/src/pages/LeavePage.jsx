@@ -83,7 +83,7 @@ function LeaveFormModal({ open, employees, isManager, onClose, onSaved, onError 
       const approvedNow = leave.status === 'approved';
       onSaved(
         approvedNow
-          ? `Leave approved at creation${leave.impact?.summary ? ` â€” ${leave.impact.summary}` : '.'} Rosters were revalidated.`
+          ? `Leave approved at creation${leave.impact?.summary ? ` — ${leave.impact.summary}` : '.'} Rosters were revalidated.`
           : `Leave request raised for ${leave.employee?.name || 'employee'} and is pending manager approval.`
       );
     } catch (error) {
@@ -113,7 +113,7 @@ function LeaveFormModal({ open, employees, isManager, onClose, onSaved, onError 
             <option value="">Choose employee</option>
             {activeEmployees.map((employee) => (
               <option key={employee._id} value={String(employee._id)}>
-                {employee.empId} Â· {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
+                {employee.empId} · {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
               </option>
             ))}
           </Select>
@@ -131,7 +131,7 @@ function LeaveFormModal({ open, employees, isManager, onClose, onSaved, onError 
           <Input type="date" value={form.endDate} min={form.startDate || undefined} onChange={(event) => set('endDate', event.target.value)} disabled={busy} />
         </Field>
         <Field label="Reason" className="full">
-          <Textarea value={form.reason} onChange={(event) => set('reason', event.target.value)} placeholder="Family function, medical rest, personal errandâ€¦" disabled={busy} />
+          <Textarea value={form.reason} onChange={(event) => set('reason', event.target.value)} placeholder="Family function, medical rest, personal errand…" disabled={busy} />
         </Field>
         {isManager && (
           <label className="checkbox-row full">
@@ -158,19 +158,19 @@ function ImpactModal({ leaveId, onClose, onApprove, canApprove, approving }) {
       onClose={onClose}
       icon={Eye}
       title="Leave impact preview"
-      subtitle={leave ? `${leave.employee?.name || 'Employee'} Â· ${leave.leaveType} Â· ${shortDate(leave.startDate)} â†’ ${shortDate(leave.endDate)}` : 'Calculating impactâ€¦'}
+      subtitle={leave ? `${leave.employee?.name || 'Employee'} · ${leave.leaveType} · ${shortDate(leave.startDate)} → ${shortDate(leave.endDate)}` : 'Calculating impact…'}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Close</Button>
           {canApprove && leave?.status === 'pending' && (
-            <Button variant="success" icon={CheckCircle2} loading={approving} onClick={() => onApprove(leave)}>Approve leaveâ€¦</Button>
+            <Button variant="success" icon={CheckCircle2} loading={approving} onClick={() => onApprove(leave)}>Approve leave…</Button>
           )}
         </>
       }
     >
       {loading && !data ? (
-        <Loading label="Calculating roster impactâ€¦" />
+        <Loading label="Calculating roster impact…" />
       ) : error && !data ? (
         <ErrorState message={error} onRetry={reload} />
       ) : impact ? (
@@ -190,8 +190,8 @@ function ImpactModal({ leaveId, onClose, onApprove, canApprove, approving }) {
             <div className="card panel" style={{ boxShadow: 'none' }}>
               <div className="section-label">Coverage preview</div>
               <div className="kv-list">
-                <div className="kv"><span>Before leave</span><span>{impact.coverageBefore.filledShifts}/{impact.coverageBefore.requiredShifts} shifts Â· {pct(impact.coverageBefore.pct)}</span></div>
-                <div className="kv"><span>After leave (no backfill)</span><span>{impact.coverageAfter.filledShifts}/{impact.coverageAfter.requiredShifts} shifts Â· {pct(impact.coverageAfter.pct)}</span></div>
+                <div className="kv"><span>Before leave</span><span>{impact.coverageBefore.filledShifts}/{impact.coverageBefore.requiredShifts} shifts · {pct(impact.coverageBefore.pct)}</span></div>
+                <div className="kv"><span>After leave (no backfill)</span><span>{impact.coverageAfter.filledShifts}/{impact.coverageAfter.requiredShifts} shifts · {pct(impact.coverageAfter.pct)}</span></div>
               </div>
             </div>
           )}
@@ -216,8 +216,8 @@ function ImpactModal({ leaveId, onClose, onApprove, canApprove, approving }) {
                         <td className="nowrap">{monthLabel(row.month)}</td>
                         <td><Badge tone={ROSTER_TONE[row.status] || 'neutral'} dot>{titleCase(row.status)}{row.version ? ` v${row.version}` : ''}</Badge></td>
                         <td className="num">{row.assignments}</td>
-                        <td className="num">{row.processes ?? 'â€”'}</td>
-                        <td className="num">{row.gapsCreated ?? 'â€”'}</td>
+                        <td className="num">{row.processes ?? '—'}</td>
+                        <td className="num">{row.gapsCreated ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -240,13 +240,13 @@ function ImpactModal({ leaveId, onClose, onApprove, canApprove, approving }) {
                   <div key={`${backup.process}-${backup.date}-${index}`} className="backup-row">
                     <span className="code-chip">{backup.process}</span>
                     <span className="muted small">on {backup.date}</span>
-                    <span>â†’</span>
+                    <span>→</span>
                     {backup.candidates.map((candidate) => (
-                      <Badge key={candidate.empId} tone="teal">{candidate.name} Â· {candidate.empId}</Badge>
+                      <Badge key={candidate.empId} tone="teal">{candidate.name} · {candidate.empId}</Badge>
                     ))}
                   </div>
                 ))}
-                <p className="field-hint">These people are not yet allocated to the process. Allocate them in Resource Allocation, then regenerate or simulate to cover the shift.</p>
+                <p className="field-hint">These people are not yet allocated to the process. Allocate them in Resource Allocation, then regenerate to cover the shift.</p>
               </div>
             ) : (
               <p className="small muted">No unallocated backup candidates matched the affected process requirements (or no process is uncovered).</p>
@@ -278,7 +278,7 @@ function ActionNoteModal({ open, mode, leave, busy, onClose, onConfirm, impactSu
       onClose={onClose}
       icon={Icon}
       title={config.title}
-      subtitle={`${leave.employee?.name || 'Employee'} Â· ${leave.leaveType} Â· ${shortDate(leave.startDate)} â†’ ${shortDate(leave.endDate)} (${leave.days} day${leave.days === 1 ? '' : 's'})`}
+      subtitle={`${leave.employee?.name || 'Employee'} · ${leave.leaveType} · ${shortDate(leave.startDate)} → ${shortDate(leave.endDate)} (${leave.days} day${leave.days === 1 ? '' : 's'})`}
       size="md"
       footer={
         <>
@@ -292,7 +292,7 @@ function ActionNoteModal({ open, mode, leave, busy, onClose, onConfirm, impactSu
           <div className="impact-preview">
             <div className="section-label">Impact preview</div>
             {impactLoading ? (
-              <span className="small muted">Calculating impactâ€¦</span>
+              <span className="small muted">Calculating impact…</span>
             ) : (
               <span className="small" style={{ lineHeight: 1.55 }}>{impactSummary || 'No existing roster assignments are affected.'}</span>
             )}
@@ -329,8 +329,8 @@ function ApprovalResultModal({ result, onClose }) {
       open
       onClose={onClose}
       icon={AlertTriangle}
-      title={conflicts.length ? `Leave approved â€” ${conflicts.length} critical conflict${conflicts.length === 1 ? '' : 's'} raised` : 'Leave approved'}
-      subtitle={`${result.leave.employee?.name || 'Employee'} Â· ${result.leave.leaveType} Â· ${shortDate(result.leave.startDate)} â†’ ${shortDate(result.leave.endDate)}`}
+      title={conflicts.length ? `Leave approved — ${conflicts.length} critical conflict${conflicts.length === 1 ? '' : 's'} raised` : 'Leave approved'}
+      subtitle={`${result.leave.employee?.name || 'Employee'} · ${result.leave.leaveType} · ${shortDate(result.leave.startDate)} → ${shortDate(result.leave.endDate)}`}
       size="lg"
       footer={<Button onClick={onClose}>Done</Button>}
     >
@@ -354,7 +354,7 @@ function ApprovalResultModal({ result, onClose }) {
               {conflict.suggestion && <div className="conflict-detail">Suggested fix: {conflict.suggestion}</div>}
             </div>
           ))}
-          <p className="field-hint">These conflicts are open on the affected roster. Resolve them from the Roster planner â€” for a published month, generate a new draft and backfill before republishing.</p>
+          <p className="field-hint">These conflicts are open on the affected roster. Resolve them from the Roster planner — for a published month, generate a new draft and backfill before republishing.</p>
         </div>
       ) : (
         <p className="small muted" style={{ lineHeight: 1.6 }}>No critical conflicts were raised in the leave window. Affected rosters were revalidated and the decision is recorded in the audit trail.</p>
@@ -409,7 +409,7 @@ function CompOffModal({ open, employees, onClose, onSaved, onError }) {
           <Select value={form.employee} onChange={(event) => set('employee', event.target.value)} disabled={busy}>
             <option value="">Choose employee</option>
             {employees.filter((employee) => employee.status === 'active').map((employee) => (
-              <option key={employee._id} value={String(employee._id)}>{employee.empId} Â· {employee.name}</option>
+              <option key={employee._id} value={String(employee._id)}>{employee.empId} · {employee.name}</option>
             ))}
           </Select>
         </Field>
@@ -449,7 +449,7 @@ function HolidayModal({ open, brands, processes, onClose, onSaved, onError }) {
       if (form.scope === 'process') payload.process = form.process;
       const result = await api.post('/holidays', payload);
       const flagged = (result.revalidation || []).filter((item) => item.critical > 0).length;
-      onSaved(`Holiday â€œ${payload.name}â€ added.${flagged ? ` ${flagged} roster(s) were revalidated with conflicts â€” regenerate the month if needed.` : ''}`);
+      onSaved(`Holiday “${payload.name}” added.${flagged ? ` ${flagged} roster(s) were revalidated with conflicts — regenerate the month if needed.` : ''}`);
     } catch (error) {
       onError(error.message);
     } finally {
@@ -480,15 +480,15 @@ function HolidayModal({ open, brands, processes, onClose, onSaved, onError }) {
         <Field label="Scope" required>
           <Select value={form.scope} onChange={(event) => setForm((current) => ({ ...current, scope: event.target.value, brand: '', process: '' }))} disabled={busy}>
             <option value="global">Global — all clients & service lines</option>
-            <option value="brand">Brand â€” one brand</option>
-            <option value="process">Process â€” one process</option>
+            <option value="brand">Brand — one brand</option>
+            <option value="process">Process — one process</option>
           </Select>
         </Field>
         {form.scope === 'brand' && (
           <Field label="Brand" required className="full">
             <Select value={form.brand} onChange={(event) => set('brand', event.target.value)} disabled={busy}>
               <option value="">Choose brand</option>
-              {brands.map((brand) => <option key={brand._id} value={String(brand._id)}>{brand.name} Â· {brand.code}</option>)}
+              {brands.map((brand) => <option key={brand._id} value={String(brand._id)}>{brand.name} · {brand.code}</option>)}
             </Select>
           </Field>
         )}
@@ -498,7 +498,7 @@ function HolidayModal({ open, brands, processes, onClose, onSaved, onError }) {
               <option value="">Choose process</option>
               {processes.map((process) => (
                 <option key={process._id} value={String(process._id)}>
-                  {process.code} Â· {process.name}{process.brand?.name ? ` (${process.brand.name})` : ''}
+                  {process.code} · {process.name}{process.brand?.name ? ` (${process.brand.name})` : ''}
                 </option>
               ))}
             </Select>
@@ -635,7 +635,7 @@ export default function LeavePage() {
     setHolidayBusy(true);
     try {
       await api.del(`/holidays/${holidayRemoving._id}`);
-      toast.success(`Removed holiday â€œ${holidayRemoving.name}â€. Affected rosters were revalidated.`);
+      toast.success(`Removed holiday “${holidayRemoving.name}”. Affected rosters were revalidated.`);
       setHolidayRemoving(null);
       holidaysFetch.reload();
     } catch (error) {
@@ -652,7 +652,7 @@ export default function LeavePage() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Time off</h1>
+          <h1 className="page-title">Leave management</h1>
           <p className="page-desc">
             Raise and decide leave with an impact preview before approval, track comp-off credits and maintain public holidays. Approving leave revalidates rosters and surfaces every critical conflict in the window.
           </p>
@@ -688,7 +688,7 @@ export default function LeavePage() {
               <Field label="Search" className="grow">
                 <div className="search-input">
                   <Search />
-                  <Input placeholder="Employee, pod, reasonâ€¦" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
+                  <Input placeholder="Employee, pod, reason…" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
                 </div>
               </Field>
               <Field label="Status">
@@ -712,7 +712,7 @@ export default function LeavePage() {
 
           <Panel title="Leave requests" icon={CalendarOff} subtitle={`${filteredLeaves.length} request${filteredLeaves.length === 1 ? '' : 's'} shown`} flush>
             {loadingLeaves ? (
-              <Loading label="Loading leave requestsâ€¦" />
+              <Loading label="Loading leave requests…" />
             ) : errorLeaves ? (
               <ErrorState message={errorLeaves} onRetry={leavesFetch.reload} />
             ) : !filteredLeaves.length ? (
@@ -745,22 +745,22 @@ export default function LeavePage() {
                           <td>
                             <div className="cell-main">{leave.employee?.name || 'Employee'}</div>
                             <div className="cell-sub">
-                              {leave.employee?.empId} Â· {leave.employee?.designation || 'â€”'}
-                              {leave.employee?.pod?.name ? ` Â· ${leave.employee.pod.name}` : ''}
+                              {leave.employee?.empId} · {leave.employee?.designation || '—'}
+                              {leave.employee?.pod?.name ? ` · ${leave.employee.pod.name}` : ''}
                             </div>
                           </td>
                           <td className="nowrap"><Badge tone={leave.leaveType === 'Comp Off' ? 'purple' : 'accent'}>{leave.leaveType}</Badge></td>
                           <td className="nowrap small">
-                            <div className="strong">{shortDate(leave.startDate)} â†’ {shortDate(leave.endDate)}</div>
+                            <div className="strong">{shortDate(leave.startDate)} → {shortDate(leave.endDate)}</div>
                             <div className="cell-sub">{leave.days} day{leave.days === 1 ? '' : 's'}</div>
                           </td>
-                          <td className="small" style={{ maxWidth: 210 }}>{leave.reason || <span className="muted">â€”</span>}</td>
+                          <td className="small" style={{ maxWidth: 210 }}>{leave.reason || <span className="muted">—</span>}</td>
                           <td>
                             <Badge tone={LEAVE_STATUS_TONES[leave.status] || 'neutral'} dot>{titleCase(leave.status)}</Badge>
                             {leave.decidedAt && (
                               <div className="cell-sub">{timestamp(leave.decidedAt)}</div>
                             )}
-                            {leave.decisionNote && <div className="cell-sub">â€œ{leave.decisionNote}â€</div>}
+                            {leave.decisionNote && <div className="cell-sub">“{leave.decisionNote}”</div>}
                           </td>
                           <td className="small" style={{ maxWidth: 230 }}>
                             {leave.impact?.summary ? (
@@ -803,7 +803,7 @@ export default function LeavePage() {
           flush
         >
           {compOffsFetch.loading && !compOffsFetch.data ? (
-            <Loading label="Loading comp-off ledgerâ€¦" />
+            <Loading label="Loading comp-off ledger…" />
           ) : compOffsFetch.error && !compOffsFetch.data ? (
             <ErrorState message={compOffsFetch.error} onRetry={compOffsFetch.reload} />
           ) : !compOffs.length ? (
@@ -827,14 +827,14 @@ export default function LeavePage() {
                     <tr key={row._id}>
                       <td>
                         <div className="cell-main">{row.employee?.name || 'Employee'}</div>
-                        <div className="cell-sub">{row.employee?.empId}{row.employee?.pod?.name ? ` Â· ${row.employee.pod.name}` : ''}</div>
+                        <div className="cell-sub">{row.employee?.empId}{row.employee?.pod?.name ? ` · ${row.employee.pod.name}` : ''}</div>
                       </td>
                       <td className="nowrap small">{shortDate(row.earnedOn)}</td>
-                      <td className="nowrap small">{row.expiresOn ? shortDate(row.expiresOn) : 'â€”'}</td>
+                      <td className="nowrap small">{row.expiresOn ? shortDate(row.expiresOn) : '—'}</td>
                       <td className="num">{row.days}</td>
                       <td><Badge tone={row.status === 'available' ? 'success' : row.status === 'used' ? 'neutral' : 'warning'} dot>{titleCase(row.status)}</Badge></td>
-                      <td className="nowrap small">{row.usedOn ? shortDate(row.usedOn) : 'â€”'}</td>
-                      <td className="small muted">{row.note || 'â€”'}</td>
+                      <td className="nowrap small">{row.usedOn ? shortDate(row.usedOn) : '—'}</td>
+                      <td className="small muted">{row.note || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -846,14 +846,14 @@ export default function LeavePage() {
 
       {tab === 'holidays' && (
         <Panel
-          title={`Public holidays Â· ${monthLabel(month)}`}
+          title={`Public holidays · ${monthLabel(month)}`}
           icon={CalendarDays}
           subtitle="Use the month navigator in the top bar to view another month. Global holidays close every covered brand; scoped holidays affect only their brand or process."
           actions={isManager && <Button size="sm" icon={Plus} onClick={() => setHolidayOpen(true)}>Add holiday</Button>}
           flush
         >
           {holidaysFetch.loading && !holidaysFetch.data ? (
-            <Loading label="Loading holidaysâ€¦" />
+            <Loading label="Loading holidays…" />
           ) : holidaysFetch.error && !holidaysFetch.data ? (
             <ErrorState message={holidaysFetch.error} onRetry={holidaysFetch.reload} />
           ) : !holidays.length ? (
@@ -887,10 +887,10 @@ export default function LeavePage() {
                       <td><Badge tone={holiday.scope === 'global' ? 'info' : holiday.scope === 'brand' ? 'accent' : 'teal'}>{titleCase(holiday.scope)}</Badge></td>
                       <td className="small">
                         {holiday.scope === 'global' && 'All clients and service lines'}
-                        {holiday.scope === 'brand' && (holiday.brand ? `${holiday.brand.name} Â· ${holiday.brand.code}` : 'Brand')}
-                        {holiday.scope === 'process' && (holiday.process ? `${holiday.process.code} Â· ${holiday.process.name}` : 'Service line')}
+                        {holiday.scope === 'brand' && (holiday.brand ? `${holiday.brand.name} · ${holiday.brand.code}` : 'Brand')}
+                        {holiday.scope === 'process' && (holiday.process ? `${holiday.process.code} · ${holiday.process.name}` : 'Service line')}
                       </td>
-                      <td className="small muted">{holiday.note || 'â€”'}</td>
+                      <td className="small muted">{holiday.note || '—'}</td>
                       {isManager && (
                         <td>
                           <div className="row" style={{ justifyContent: 'flex-end' }}>
@@ -966,7 +966,7 @@ export default function LeavePage() {
             open={Boolean(holidayRemoving)}
             onClose={() => setHolidayRemoving(null)}
             icon={Trash2}
-            title={holidayRemoving ? `Remove â€œ${holidayRemoving.name}â€?` : 'Remove holiday'}
+            title={holidayRemoving ? `Remove “${holidayRemoving.name}”?` : 'Remove holiday'}
             size="sm"
             footer={
               <>

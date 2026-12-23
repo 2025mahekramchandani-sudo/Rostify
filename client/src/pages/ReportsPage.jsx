@@ -85,7 +85,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
     }
   };
 
-  if (summaryFetch.loading && !report) return <div className="card"><Loading label="Building reportâ€¦" /></div>;
+  if (summaryFetch.loading && !report) return <div className="card"><Loading label="Building report…" /></div>;
   if (summaryFetch.error && !report) return <div className="card"><ErrorState message={summaryFetch.error} onRetry={summaryFetch.reload} /></div>;
   if (!report) return null;
 
@@ -97,7 +97,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
       <div className="card panel">
         <div className="row row-between" style={{ alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
           <div>
-            <div className="section-label">Monthly report pack Â· {report.monthName}</div>
+            <div className="section-label">Monthly report pack · {report.monthName}</div>
             <h2 style={{ fontSize: 18, fontWeight: 720, letterSpacing: '-0.02em', marginTop: 3 }}>
               {report.scope?.label || 'Report'}
             </h2>
@@ -143,7 +143,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
           value={roster ? `v${roster.version}` : 'None'}
           icon={Layers}
           tone={roster ? 'info' : 'warning'}
-          sub={roster ? `${titleCase(roster.status)} Â· ${summary.assignments ?? 0} assignments` : 'No roster for this month'}
+          sub={roster ? `${titleCase(roster.status)} · ${summary.assignments ?? 0} assignments` : 'No roster for this month'}
         />
         <StatCard
           label="Employees in scope"
@@ -157,14 +157,14 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
           value={leaves.total}
           icon={CalendarOff}
           tone={leaves.pending ? 'warning' : 'purple'}
-          sub={`${leaves.approved} approved Â· ${leaves.pending} pending`}
+          sub={`${leaves.approved} approved · ${leaves.pending} pending`}
         />
         <StatCard
           label="Recorded conflicts"
           value={(summary.critical ?? 0) + (summary.warnings ?? 0)}
           icon={ShieldCheck}
           tone={summary.critical ? 'danger' : 'success'}
-          sub={`${summary.critical ?? 0} critical Â· ${summary.warnings ?? 0} warnings`}
+          sub={`${summary.critical ?? 0} critical · ${summary.warnings ?? 0} warnings`}
         />
       </div>
 
@@ -211,10 +211,10 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
                     <tr key={version._id || version.version}>
                       <td className="strong">v{version.version}</td>
                       <td><Badge tone={ROSTER_STATUS_TONES[version.status] || 'neutral'} dot>{titleCase(version.status)}</Badge></td>
-                      <td className="num">{version.summary?.assignments ?? 'â€”'}</td>
-                      <td className="num">{version.summary ? pct(version.summary.coveragePct) : 'â€”'}</td>
+                      <td className="num">{version.summary?.assignments ?? '—'}</td>
+                      <td className="num">{version.summary ? pct(version.summary.coveragePct) : '—'}</td>
                       <td className="small muted nowrap">{timestamp(version.generatedAt)}</td>
-                      <td className="small muted nowrap">{version.publishedAt ? timestamp(version.publishedAt) : 'â€”'}</td>
+                      <td className="small muted nowrap">{version.publishedAt ? timestamp(version.publishedAt) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -298,7 +298,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
                   <tr key={row.employeeId}>
                     <td>
                       <div className="cell-main">{row.name}</div>
-                      <div className="cell-sub">{row.empId} Â· {row.designation}</div>
+                      <div className="cell-sub">{row.empId} · {row.designation}</div>
                     </td>
                     <td className="small">{row.pod}</td>
                     <td><Badge tone={row.status === 'active' ? 'success' : 'neutral'} dot>{titleCase(row.status)}</Badge></td>
@@ -309,19 +309,19 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
                     <td className="num">{row.leaveDays}</td>
                     <td className="num">{row.holidays}</td>
                     <td className="num">{row.unassigned ? <span className="minus strong">{row.unassigned}</span> : '0'}</td>
-                    <td className="small muted">{weekdayNames(row.weeklyOffPreference).join(', ') || 'â€”'}</td>
+                    <td className="small muted">{weekdayNames(row.weeklyOffPreference).join(', ') || '—'}</td>
                     <td>
                       {row.brands.length ? (
                         <div className="chip-list">{row.brands.map((code) => <span key={code} className="code-chip">{code}</span>)}</div>
                       ) : (
-                        <span className="muted small">â€”</span>
+                        <span className="muted small">—</span>
                       )}
                     </td>
                     <td>
                       {row.processes.length ? (
                         <div className="chip-list">{row.processes.map((code) => <span key={code} className="meta-chip">{code}</span>)}</div>
                       ) : (
-                        <span className="muted small">â€”</span>
+                        <span className="muted small">—</span>
                       )}
                     </td>
                   </tr>
@@ -343,7 +343,7 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
                   {leaves.byType.map((row) => (
                     <span key={`${row.status}-${row.type}`} className="meta-chip">
                       <Badge tone={LEAVE_STATUS_TONES[row.status] || 'neutral'}>{titleCase(row.status)}</Badge>
-                      {row.type} Â· <b>{row.days}</b> day{row.days === 1 ? '' : 's'}
+                      {row.type} · <b>{row.days}</b> day{row.days === 1 ? '' : 's'}
                     </span>
                   ))}
                 </div>
@@ -369,10 +369,10 @@ function SummaryTab({ month, isManager, podFilter, setPodFilter, pods }) {
                         <div className="cell-sub">{leave.employee?.empId}</div>
                       </td>
                       <td className="small">{leave.leaveType}</td>
-                      <td className="small nowrap">{shortDate(leave.startDate)} â†’ {shortDate(leave.endDate)}</td>
+                      <td className="small nowrap">{shortDate(leave.startDate)} → {shortDate(leave.endDate)}</td>
                       <td className="num">{leave.days}</td>
                       <td><Badge tone={LEAVE_STATUS_TONES[leave.status] || 'neutral'} dot>{titleCase(leave.status)}</Badge></td>
-                      <td className="small muted">{leave.reason || 'â€”'}</td>
+                      <td className="small muted">{leave.reason || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -412,7 +412,7 @@ function AuditTab() {
               {AUDIT_ENTITY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
             </Select>
           </Field>
-          <Field label="Action prefix" hint="e.g. leave, roster, simulation">
+          <Field label="Action prefix" hint="e.g. leave, roster, employee">
             <Input value={filters.action} onChange={(event) => setFilters((f) => ({ ...f, action: event.target.value }))} placeholder="leave" />
           </Field>
           <Field label="From">
@@ -449,7 +449,7 @@ function AuditTab() {
         flush
       >
         {auditFetch.loading && !auditFetch.data ? (
-          <Loading label="Loading audit trailâ€¦" />
+          <Loading label="Loading audit trail…" />
         ) : auditFetch.error && !auditFetch.data ? (
           <ErrorState message={auditFetch.error} onRetry={auditFetch.reload} />
         ) : !logs.length ? (
@@ -492,7 +492,7 @@ function AuditTab() {
                           <div className="small">{log.entityType}</div>
                           {log.entityLabel && <div className="cell-sub">{log.entityLabel}</div>}
                         </td>
-                        <td className="small muted">{log.ip || 'â€”'}</td>
+                        <td className="small muted">{log.ip || '—'}</td>
                       </tr>
                       {open && hasDetail && (
                         <tr>
@@ -537,7 +537,7 @@ export default function ReportsPage() {
         <div>
           <h1 className="page-title">Insights</h1>
           <p className="page-desc">
-            Monthly operational report built from live roster, allocation and leave records, plus CSV exports and â€” for managers â€” the complete audit trail of every mutation.
+            Monthly operational report built from live roster, allocation and leave records, plus CSV exports and — for managers — the complete audit trail of every mutation.
           </p>
         </div>
         <div className="page-actions">

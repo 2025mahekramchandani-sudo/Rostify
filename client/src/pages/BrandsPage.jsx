@@ -152,7 +152,7 @@ function ClientFormModal({ open, brand, onClose, onSaved, onError }) {
           </Select>
         </Field>
         <Field label="Description" className="full">
-          <Textarea value={form.description} onChange={(event) => set('description', event.target.value)} placeholder="What the client does and what work is deliveredâ€¦" disabled={busy} />
+          <Textarea value={form.description} onChange={(event) => set('description', event.target.value)} placeholder="What the client does and what work is delivered…" disabled={busy} />
         </Field>
 
         <div className="form-section-title">Operating calendar</div>
@@ -169,7 +169,7 @@ function ClientFormModal({ open, brand, onClose, onSaved, onError }) {
           <span>Closed on public holidays</span>
         </label>
         <Field label="Coverage notes" className="full" hint="Anything a scheduler or pod lead should know about coverage risk.">
-          <Textarea value={form.coverageNotes} onChange={(event) => set('coverageNotes', event.target.value)} placeholder="e.g. Two trained backups, no weekend deliveryâ€¦" disabled={busy} />
+          <Textarea value={form.coverageNotes} onChange={(event) => set('coverageNotes', event.target.value)} placeholder="e.g. Two trained backups, no weekend delivery…" disabled={busy} />
         </Field>
       </form>
     </Modal>
@@ -193,7 +193,7 @@ function ClientDetailDrawer({ brandId, isManager, onClose, onEdit, onDeactivate 
           {brand && <Badge tone={PRIORITY_TONES[brand.priority] || 'neutral'}>{titleCase(brand.priority)} priority</Badge>}
         </>
       }
-      subtitle={brand ? `${brand.code} Â· ${titleCase(brand.resourceModel)} resource model` : 'Loading clientâ€¦'}
+      subtitle={brand ? `${brand.code} · ${titleCase(brand.resourceModel)} resource model` : 'Loading client…'}
       wide
       footer={
         isManager && brand ? (
@@ -210,7 +210,7 @@ function ClientDetailDrawer({ brandId, isManager, onClose, onEdit, onDeactivate 
       }
     >
       {loading && !data ? (
-        <Loading label="Loading clientâ€¦" />
+        <Loading label="Loading client…" />
       ) : error && !data ? (
         <ErrorState message={error} onRetry={reload} />
       ) : brand ? (
@@ -227,7 +227,7 @@ function ClientDetailDrawer({ brandId, isManager, onClose, onEdit, onDeactivate 
             <div className="section-label">Operating calendar</div>
             <div className="kv-list">
               <div className="kv"><span>Calendar summary</span><span>{brand.calendarLabel}</span></div>
-              <div className="kv"><span>Operating days</span><span>{weekdayNames(brand.operatingDays).join(', ') || 'â€”'}</span></div>
+              <div className="kv"><span>Operating days</span><span>{weekdayNames(brand.operatingDays).join(', ') || '—'}</span></div>
               <div className="kv"><span>Public holidays</span><span>{brand.closedOnPublicHolidays ? 'Closed on public holidays' : 'Open on public holidays'}</span></div>
               <div className="kv"><span>Configured model</span><span>{titleCase(brand.resourceModel)}</span></div>
               <div className="kv"><span>Effective model</span><span>{titleCase(brand.effectiveModel)} (derived from active allocations)</span></div>
@@ -285,15 +285,15 @@ function ClientDetailDrawer({ brandId, isManager, onClose, onEdit, onDeactivate 
                     {allocations.map((allocation) => (
                       <tr key={allocation._id}>
                         <td>
-                          <div className="cell-main">{allocation.employee?.name || 'â€”'}</div>
-                          <div className="cell-sub">{allocation.employee?.empId} Â· {allocation.employee?.designation}</div>
+                          <div className="cell-main">{allocation.employee?.name || '—'}</div>
+                          <div className="cell-sub">{allocation.employee?.empId} · {allocation.employee?.designation}</div>
                         </td>
                         <td>
                           <div className="cell-main">{allocation.process?.name}</div>
                           <div className="cell-sub mono">{allocation.process?.code}</div>
                         </td>
                         <td className="num">{allocation.workloadUnits}</td>
-                        <td className="small muted nowrap">{allocation.effectiveFrom || 'â€”'} â†’ {allocation.effectiveTo || 'open'}</td>
+                        <td className="small muted nowrap">{allocation.effectiveFrom || '—'} → {allocation.effectiveTo || 'open'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -368,7 +368,7 @@ export default function ClientsPage() {
     return (
       <div className="stack">
         <div className="page-head"><div><h1 className="page-title">Clients</h1></div></div>
-        <div className="card"><Loading label="Loading clientsâ€¦" /></div>
+        <div className="card"><Loading label="Loading clients…" /></div>
       </div>
     );
   }
@@ -423,7 +423,7 @@ export default function ClientsPage() {
           <Field label="Search" className="grow">
             <div className="search-input">
               <Search />
-              <Input placeholder="Client, code, processâ€¦" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
+              <Input placeholder="Client, code, process…" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
             </div>
           </Field>
           <Field label="Status">

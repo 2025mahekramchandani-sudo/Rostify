@@ -82,7 +82,7 @@ async function buildSummary(rosterId, coverage, conflictList, entries, unsatisfi
   };
 }
 
-async function generateRoster({ month, user, ip, sourceSimulation = null }) {
+async function generateRoster({ month, user, ip }) {
   if (!/^\d{4}-\d{2}$/.test(month || '')) throw badRequest('A valid month (YYYY-MM) is required');
   const dates = monthDates(month);
 
@@ -102,7 +102,6 @@ async function generateRoster({ month, user, ip, sourceSimulation = null }) {
     status: 'draft',
     generatedBy: user?._id || null,
     generatedAt: new Date(),
-    sourceSimulation,
     notes: '',
   });
 
