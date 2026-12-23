@@ -1,30 +1,30 @@
-# Architecture
+﻿# Architecture
 
 RostIfy is a single-repository, two-package application:
 
 ```
 Default Project/
-├── client/                 React 18 + Vite SPA (JavaScript, hand-written CSS)
-│   └── src/
-│       ├── api/            fetch wrapper + CSV download helper
-│       ├── components/     ui primitives, hand-built SVG charts, app shell
-│       ├── context/        AuthContext (session), UiContext (month + toasts)
-│       ├── hooks/          useFetch
-│       ├── pages/          one component per sidebar module (12)
-│       ├── styles/         dark design system (tokens + components)
-│       └── utils/          UTC-free date helpers, labels, colours
-├── server/                 Express 4 REST API (CommonJS)
-│   ├── src/
-│   │   ├── config/         env loading, Mongo connection
-│   │   ├── models/         Mongoose schemas (16 collections)
-│   │   ├── middleware/     auth (JWT + roles), error handler, rate limit
-│   │   ├── routes/         /api router + role guards
-│   │   ├── controllers/    HTTP parsing / response shaping only
-│   │   ├── services/       all business, scheduling and validation logic
-│   │   ├── seed/           idempotent demo dataset
-│   │   └── utils/          date math, errors, scope helpers
-│   └── tests/              Vitest + Supertest (real MongoDB test database)
-└── docs/                   this folder + PLAN.md
+â”œâ”€â”€ client/                 React 18 + Vite SPA (JavaScript, hand-written CSS)
+â”‚   â””â”€â”€ src/
+â”‚       â”œâ”€â”€ api/            fetch wrapper + CSV download helper
+â”‚       â”œâ”€â”€ components/     ui primitives, hand-built SVG charts, app shell
+â”‚       â”œâ”€â”€ context/        AuthContext (session), UiContext (month + toasts)
+â”‚       â”œâ”€â”€ hooks/          useFetch
+â”‚       â”œâ”€â”€ pages/          one component per sidebar module (12)
+â”‚       â”œâ”€â”€ styles/         dark design system (tokens + components)
+â”‚       â””â”€â”€ utils/          UTC-free date helpers, labels, colours
+â”œâ”€â”€ server/                 Express 4 REST API (CommonJS)
+â”‚   â”œâ”€â”€ src/
+â”‚   â”‚   â”œâ”€â”€ config/         env loading, Mongo connection
+â”‚   â”‚   â”œâ”€â”€ models/         Mongoose schemas (16 collections)
+â”‚   â”‚   â”œâ”€â”€ middleware/     auth (JWT + roles), error handler, rate limit
+â”‚   â”‚   â”œâ”€â”€ routes/         /api router + role guards
+â”‚   â”‚   â”œâ”€â”€ controllers/    HTTP parsing / response shaping only
+â”‚   â”‚   â”œâ”€â”€ services/       all business, scheduling and validation logic
+â”‚   â”‚   â”œâ”€â”€ seed/           idempotent demo dataset
+â”‚   â”‚   â””â”€â”€ utils/          date math, errors, scope helpers
+â”‚   â””â”€â”€ tests/              Vitest + Supertest (real MongoDB test database)
+â””â”€â”€ docs/                   this folder + PLAN.md
 ```
 
 In production the Express server also serves the built SPA from `client/dist`
@@ -34,23 +34,23 @@ whole product runs as one origin. In development Vite runs on `:5173` and proxie
 
 ## Layering
 
-`routes → controllers → services → models`
+`routes â†’ controllers â†’ services â†’ models`
 
 - **Routes** (`server/src/routes/index.js`) only declare paths, the login rate
   limiter and `requireAuth` / `requireManager` guards.
 - **Controllers** parse request input, resolve the caller's scope and call one
   service function. They contain no scheduling or validation math.
 - **Services** are the only place where rules live:
-  - `context.service.js` — loads a month's context (active rules, employees,
+  - `context.service.js` â€” loads a month's context (active rules, employees,
     pods, brands, processes, allocations, leaves, holidays, availability
     overrides) into maps once per request/roster operation.
-  - `calendar.service.js` — operating-day and required-staff resolution.
-  - `scheduler.service.js` — deterministic roster generation.
-  - `validation.service.js` — hard/soft conflict detection + summaries.
-  - `coverage.service.js` — eligibility-aware coverage from actual assignments.
-  - `roster.service.js` — draft/validated/published lifecycle, versions,
+  - `calendar.service.js` â€” operating-day and required-staff resolution.
+  - `scheduler.service.js` â€” deterministic roster generation.
+  - `validation.service.js` â€” hard/soft conflict detection + summaries.
+  - `coverage.service.js` â€” eligibility-aware coverage from actual assignments.
+  - `roster.service.js` â€” draft/validated/published lifecycle, versions,
     entry edits, conflict persistence, suggestions.
-  - `simulation.service.js` — what-if change models, partial rebuild, diff,
+  - `simulation.service.js` â€” what-if change models, partial rebuild, diff,
     apply/discard.
   - `leave.service.js`, `allocation.service.js`, `audit.service.js`,
     `dashboard.service.js`.
@@ -84,11 +84,11 @@ whole product runs as one origin. In development Vite runs on `:5173` and proxie
 
 | Collection | Purpose / key relationships |
 | --- | --- |
-| `Pod` | Delivery pod: `code`, `name`, `lead → Employee`, `status`. |
-| `Employee` | `empId`, `name`, `email`, `pod → Pod`, `designation`, `skills[]`, `weeklyOffDays[]` (0=Sun…6=Sat), `maxDailyWorkload`, `status` (`active`/`inactive`), `isPodLead`, `preferences`, `joinedOn`. |
+| `Pod` | Delivery pod: `code`, `name`, `lead â†’ Employee`, `status`. |
+| `Employee` | `empId`, `name`, `email`, `pod â†’ Pod`, `designation`, `skills[]`, `weeklyOffDays[]` (0=Sunâ€¦6=Sat), `maxDailyWorkload`, `status` (`active`/`inactive`), `isPodLead`, `preferences`, `joinedOn`. |
 | `Brand` | Client brand: `code`, `name`, `resourceModel` (`single`/`multi`), `operatingDays[]` (weekdays 0-6), `closedOnPublicHolidays`, `priority`. |
 | `Process` | Delivery process under a brand: `code`, `name`, `minStaffing`, `minStaffingByDay{}` overrides, `workloadUnits` (default 4), `operatingDays[]`, `closedOnPublicHolidays`, `shiftStart/shiftEnd`, `skillsRequired[]`. |
-| `ResourceAllocation` | Employee ↔ Brand ↔ Process training/allocation with `workloadUnits`, `effectiveFrom/effectiveTo`, `isPrimary`, `status`. |
+| `ResourceAllocation` | Employee â†” Brand â†” Process training/allocation with `workloadUnits`, `effectiveFrom/effectiveTo`, `isPrimary`, `status`. |
 | `EmployeeAvailability` | Per-employee/date `available: false` overrides with reason. |
 | `LeaveRequest` | `employee`, `leaveType`, `startDate`, `endDate`, `days`, `status` (`pending`/`approved`/`rejected`/`cancelled`), approval metadata. |
 | `CompOff` | Comp-off credits (`available`/`used`/`expired`), tied to an employee. |
@@ -97,7 +97,7 @@ whole product runs as one origin. In development Vite runs on `:5173` and proxie
 | `Roster` | `month` (`YYYY-MM`), `version`, `status` (`draft`/`validated`/`published`/`archived`), `summary`, `engineNotes[]`, publish metadata. |
 | `RosterEntry` | One row per employee/day/assignment: `{roster, date, employee, status, brand, process, workloadUnits, source, note}`. |
 | `ConflictRecord` | Persisted validation findings per roster (`type`, `severity`, `date`, `key` dedupe hash, `status` open/acknowledged, message, explanation, suggestion). |
-| `RosterSuggestion` | Planner-raised suggestions (swap, extra resource, leave conflict…), open/accepted/rejected. |
+| `RosterSuggestion` | Planner-raised suggestions (swap, extra resource, leave conflictâ€¦), open/accepted/rejected. |
 | `ScenarioSimulation` | Saved what-if scenario + frozen result snapshot; never mutates the base roster until explicitly applied. |
 | `AuditLog` | `actor`, `actorName`, `actorRole`, `action`, `entityType`, `entityId`, `entityLabel`, `before`, `after`, `meta`, `roster`. |
 | `User` | Login account: `name`, `email`, `passwordHash` (bcrypt), `role`, `pod`, `employee`, `active`, `lastLoginAt`. |
@@ -110,10 +110,10 @@ leave, comp-off, holiday, rule, user, conflict and simulation operations.
 ## Roster lifecycle
 
 ```
-(no roster) ──generate──▶ draft ──validate──▶ validated ──publish──▶ published (immutable)
-                             ▲                    │
-                             └──regenerate/edit───┘
-published ──regenerate──▶ new draft v(n+1); previous published archived on next publish
+(no roster) â”€â”€generateâ”€â”€â–¶ draft â”€â”€validateâ”€â”€â–¶ validated â”€â”€publishâ”€â”€â–¶ published (immutable)
+                             â–²                    â”‚
+                             â””â”€â”€regenerate/editâ”€â”€â”€â”˜
+published â”€â”€regenerateâ”€â”€â–¶ new draft v(n+1); previous published archived on next publish
 ```
 
 - Entries, conflicts and summary are stored per roster document. Editing a
@@ -125,7 +125,7 @@ published ──regenerate──▶ new draft v(n+1); previous published archive
   409) and archives older published versions of the same month when the new
   version is published.
 - New version numbers are allocated *before* the old draft is deleted, so
-  regenerating increments v1→v2→v3 and never collides with unique indexes.
+  regenerating increments v1â†’v2â†’v3 and never collides with unique indexes.
 
 ## Dates
 
@@ -169,9 +169,7 @@ validation, 401 unauthenticated, 403 forbidden (role or pod scope), 404 missing,
 - `UiContext` owns the selected month (persisted in `localStorage` under
   `rostify.selectedMonth`) and the toast queue.
 - `useFetch(fetcher, deps)` wraps loading/error/reload for page data.
-- 12 sidebar modules: Overview, Roster, Coverage Intelligence, Scenario
-  Simulator (manager only), Employees, Pods, Brands, Processes, Resource
-  Allocation, Leave Management, Reports, Settings.
+- Sidebar modules: Control Room, Roster Board, Coverage Radar, What-If Lab (manager only), People, Assignments, Time Off, Teams, Clients, Insights, Settings. Service-line/process setup remains in the domain model and APIs, but there is no standalone Processes page in the UI.
 - Charts (`DonutChart`, `ColumnChart`, `CoverageChart`, `StackedBar`, `Legend`)
   are hand-built SVG/CSS; no chart or UI framework is used.
 - Tables, forms, modals, drawers, toasts and the light colorful theme live in
@@ -187,7 +185,7 @@ idempotent and date-relative: it seeds the current and next calendar month
 around the run date, forcing `SEED_FORCE=true` to wipe and rebuild.
 
 - 4 pods (Alpha, Bravo, Charlie, Delta) and 4 pod leads.
-- 32 active + 1 inactive fictional employees (EMP-001 … EMP-033).
+- 32 active + 1 inactive fictional employees (EMP-001 â€¦ EMP-033).
 - 18 active brands (15 single-resource, 3 multi-resource), 36 processes.
 - 45 allocations, 5 user accounts (1 manager + 4 pod leads),
   5 public holidays, 2 comp-off credits, 5 leave requests (approved and pending).

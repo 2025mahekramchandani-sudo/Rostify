@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -81,7 +81,7 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
         <option value="">Choose employee</option>
         {employees.map((employee) => (
           <option key={employee._id} value={String(employee._id)}>
-            {employee.empId} · {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
+            {employee.empId} Â· {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
           </option>
         ))}
       </Select>
@@ -118,7 +118,7 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
       <>
         {employeeSelect}
         <Field label="Reason" className="full">
-          <Input value={params.reason || ''} onChange={(event) => set('reason', event.target.value)} placeholder="Client visit, training, travel…" />
+          <Input value={params.reason || ''} onChange={(event) => set('reason', event.target.value)} placeholder="Client visit, training, travelâ€¦" />
         </Field>
         {dateRange}
       </>
@@ -147,7 +147,7 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
         <Field label="Target pod" required className="full">
           <Select value={params.podId || ''} onChange={(event) => set('podId', event.target.value)}>
             <option value="">Choose pod</option>
-            {pods.map((pod) => <option key={pod._id} value={String(pod._id)}>{pod.name} · {pod.code}</option>)}
+            {pods.map((pod) => <option key={pod._id} value={String(pod._id)}>{pod.name} Â· {pod.code}</option>)}
           </Select>
         </Field>
       </>
@@ -176,19 +176,19 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
               <option value="">{params.employeeId ? 'Choose allocation' : 'Choose an employee first'}</option>
               {employeeAllocations.map((allocation) => (
                 <option key={allocation._id} value={String(allocation._id)}>
-                  {allocation.process?.code} · {allocation.process?.name} ({allocation.workloadUnits} units)
+                  {allocation.process?.code} Â· {allocation.process?.name} ({allocation.workloadUnits} units)
                 </option>
               ))}
             </Select>
           </Field>
         ) : (
           <>
-            <Field label="Process to add" required className="full">
+            <Field label="Service line to add" required className="full">
               <Select value={params.processId || ''} onChange={(event) => set('processId', event.target.value)}>
                 <option value="">Choose process</option>
                 {processes.map((process) => (
                   <option key={process._id} value={String(process._id)}>
-                    {process.brand?.code ? `${process.brand.code} · ` : ''}{process.code} · {process.name}
+                    {process.brand?.code ? `${process.brand.code} Â· ` : ''}{process.code} Â· {process.name}
                   </option>
                 ))}
               </Select>
@@ -214,7 +214,7 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
         <Field label="Brand" required className="full">
           <Select value={params.brandId || ''} onChange={(event) => set('brandId', event.target.value)}>
             <option value="">Choose brand</option>
-            {brands.map((brand) => <option key={brand._id} value={String(brand._id)}>{brand.name} · {brand.code}</option>)}
+            {brands.map((brand) => <option key={brand._id} value={String(brand._id)}>{brand.name} Â· {brand.code}</option>)}
           </Select>
         </Field>
         <Field label="Proposed operating days" required className="full">
@@ -240,12 +240,12 @@ function ChangeParams({ type, params, setParams, employees, pods, brands, proces
   if (type === 'min_coverage_change') {
     return (
       <>
-        <Field label="Process" required className="full">
+        <Field label="Service line" required className="full">
           <Select value={params.processId || ''} onChange={(event) => set('processId', event.target.value)}>
             <option value="">Choose process</option>
             {processes.map((process) => (
               <option key={process._id} value={String(process._id)}>
-                {process.brand?.code ? `${process.brand.code} · ` : ''}{process.code} · {process.name} (currently {process.minStaffing})
+                {process.brand?.code ? `${process.brand.code} Â· ` : ''}{process.code} Â· {process.name} (currently {process.minStaffing})
               </option>
             ))}
           </Select>
@@ -301,7 +301,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
   };
   const processLabel = (id) => {
     const process = processes.find((item) => String(item._id) === String(id));
-    return process ? `${process.code} · ${process.name}` : 'Process';
+    return process ? `${process.code} Â· ${process.name}` : 'Service line';
   };
   const brandCode = (id) => brands.find((item) => String(item._id) === String(id))?.code || '';
 
@@ -377,7 +377,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
         </div>
         <div className="impact-card">
           <span className="impact-label">Assignments</span>
-          <span className="impact-value">{impact.assignmentsRemoved} <small>removed</small> · {impact.assignmentsAdded} <small>added</small></span>
+          <span className="impact-value">{impact.assignmentsRemoved} <small>removed</small> Â· {impact.assignmentsAdded} <small>added</small></span>
           <span className="small muted">Across the rebuilt dates</span>
         </div>
         <div className="impact-card">
@@ -393,7 +393,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
         <div className="impact-card">
           <span className="impact-label">Affected</span>
           <span className="impact-value">{impact.affectedEmployees} <small>people</small></span>
-          <span className="small muted">{impact.affectedBrands} brands · {impact.affectedProcesses} processes</span>
+          <span className="small muted">{impact.affectedBrands} clients · {impact.affectedProcesses} service lines</span>
         </div>
       </div>
 
@@ -424,9 +424,9 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
                 <div key={`${row.direction}-${row.employee}-${row.date}-${row.process}-${index}`} className="diff-line">
                   <span className="diff-date">{shortDate(row.date)}</span>
                   <span className="diff-body">
-                    <span className={row.direction === 'added' ? 'plus' : 'minus'}>{row.direction === 'added' ? '+' : '−'}</span>{' '}
-                    <b>{employeeName(row.employee)}</b> → {processLabel(row.process)}
-                    {brandCode(row.brand) ? ` · ${brandCode(row.brand)}` : ''} · {row.workloadUnits} units
+                    <span className={row.direction === 'added' ? 'plus' : 'minus'}>{row.direction === 'added' ? '+' : 'âˆ’'}</span>{' '}
+                    <b>{employeeName(row.employee)}</b> â†’ {processLabel(row.process)}
+                    {brandCode(row.brand) ? ` Â· ${brandCode(row.brand)}` : ''} Â· {row.workloadUnits} units
                   </span>
                 </div>
               ))}
@@ -443,7 +443,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
                 <div key={`${row.employee}-${row.date}-${index}`} className="diff-line">
                   <span className="diff-date">{shortDate(row.date)}</span>
                   <span className="diff-body">
-                    <b>{employeeName(row.employee)}</b> · {ENTRY_STATUS_LABELS[row.from] || titleCase(row.from)} → {ENTRY_STATUS_LABELS[row.to] || titleCase(row.to)}
+                    <b>{employeeName(row.employee)}</b> Â· {ENTRY_STATUS_LABELS[row.from] || titleCase(row.from)} â†’ {ENTRY_STATUS_LABELS[row.to] || titleCase(row.to)}
                   </span>
                 </div>
               ))}
@@ -453,15 +453,15 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
 
         {tab === 'coverage' && (
           !diff.coverageChanges?.length ? (
-            <p className="small muted">Process-day coverage is unchanged.</p>
+            <p className="small muted">Service-line coverage is unchanged.</p>
           ) : (
             <div className="stack-sm">
               {diff.coverageChanges.map((row, index) => (
                 <div key={`${row.processId}-${row.date}-${index}`} className="diff-line">
                   <span className="diff-date">{shortDate(row.date)}</span>
                   <span className="diff-body">
-                    <span className="code-chip">{row.processCode}</span> {row.processName} ·{' '}
-                    {row.previousAssigned}/{row.previousRequired} → <b>{row.assigned}/{row.required}</b>{' '}
+                    <span className="code-chip">{row.processCode}</span> {row.processName} Â·{' '}
+                    {row.previousAssigned}/{row.previousRequired} â†’ <b>{row.assigned}/{row.required}</b>{' '}
                     <Badge tone={row.direction === 'improved' ? 'success' : 'danger'}>{titleCase(row.direction)}</Badge>
                   </span>
                 </div>
@@ -516,9 +516,9 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
                 <div key={`${row.processId}-${row.date}-${index}`} className="diff-line">
                   <span className="diff-date">{shortDate(row.date)}</span>
                   <span className="diff-body">
-                    <span className="code-chip">{row.processCode}</span> {row.processName} · {row.assigned}/{row.required} filled ·{' '}
+                    <span className="code-chip">{row.processCode}</span> {row.processName} Â· {row.assigned}/{row.required} filled Â·{' '}
                     <b className="minus">{row.missing} missing</b>
-                    {row.blockers?.length ? ` · ${row.blockers.slice(0, 3).map((blocker) => `${blocker.name} (${blocker.reason})`).join('; ')}` : ''}
+                    {row.blockers?.length ? ` Â· ${row.blockers.slice(0, 3).map((blocker) => `${blocker.name} (${blocker.reason})`).join('; ')}` : ''}
                   </span>
                 </div>
               ))}
@@ -541,7 +541,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
                 <div className="chip-list">
                   {recommendation.candidates.map((candidate) => (
                     <span key={candidate.empId || candidate.name} className="meta-chip">
-                      {candidate.name}{candidate.empId ? ` · ${candidate.empId}` : ''}
+                      {candidate.name}{candidate.empId ? ` Â· ${candidate.empId}` : ''}
                     </span>
                   ))}
                 </div>
@@ -558,12 +558,12 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
           ) : (
             <div className="chip-list">
               {result.affected.employees.map((employee) => (
-                <span key={employee.id} className="meta-chip" title={employee.pod}>{employee.name} · {employee.empId}</span>
+                <span key={employee.id} className="meta-chip" title={employee.pod}>{employee.name} Â· {employee.empId}</span>
               ))}
             </div>
           )}
         </Panel>
-        <Panel title="Affected brands & processes" icon={Layers}>
+        <Panel title="Affected clients & service lines" icon={Layers}>
           <div className="stack-sm">
             <div className="chip-list">
               {(result.affected?.brands || []).map((brand) => (
@@ -575,7 +575,7 @@ function ResultView({ payload, employees, brands, processes, applying, discardin
               {(result.affected?.processes || []).map((process) => (
                 <span key={process.id} className="meta-chip">{process.label}</span>
               ))}
-              {!result.affected?.processes?.length && <span className="small muted">No process affected.</span>}
+              {!result.affected?.processes?.length && <span className="small muted">No service line affected.</span>}
             </div>
           </div>
         </Panel>
@@ -744,8 +744,8 @@ export default function SimulatorPage() {
   if (loading) {
     return (
       <div className="stack">
-        <div className="page-head"><div><h1 className="page-title">Scenario simulator</h1></div></div>
-        <div className="card"><Loading label="Loading simulation workspace…" /></div>
+        <div className="page-head"><div><h1 className="page-title">What-if lab</h1></div></div>
+        <div className="card"><Loading label="Loading simulation workspaceâ€¦" /></div>
       </div>
     );
   }
@@ -757,9 +757,9 @@ export default function SimulatorPage() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Scenario simulator</h1>
+          <h1 className="page-title">What-if lab</h1>
           <p className="page-desc">
-            Ask “what if…” without touching a real roster. Each simulation rebuilds only the affected dates, pins still-valid assignments and reports coverage, conflicts and explainable recommendations. Applying a scenario creates a new validated draft.
+            Ask â€œwhat ifâ€¦â€ without touching a real roster. Each simulation rebuilds only the affected dates, pins still-valid assignments and reports coverage, conflicts and explainable recommendations. Applying a scenario creates a new validated draft.
           </p>
         </div>
         <div className="page-actions">
@@ -781,11 +781,11 @@ export default function SimulatorPage() {
           <div className="stack">
             <Panel title="Scenario setup" icon={FlaskConical} subtitle="Choose a base roster and one proposed change.">
               <div className="form-grid" style={{ gridTemplateColumns: '1fr' }}>
-                <Field label="Base roster" required hint={selectedRoster ? `${titleCase(selectedRoster.status)} v${selectedRoster.version} · ${pct(selectedRoster.summary?.coveragePct)} coverage` : undefined}>
+                <Field label="Base roster" required hint={selectedRoster ? `${titleCase(selectedRoster.status)} v${selectedRoster.version} Â· ${pct(selectedRoster.summary?.coveragePct)} coverage` : undefined}>
                   <Select value={rosterId} onChange={(event) => setRosterId(event.target.value)}>
                     {rosters.map((roster) => (
                       <option key={roster._id} value={String(roster._id)}>
-                        {titleCase(roster.status)} v{roster.version} · {pct(roster.summary?.coveragePct)} · {roster.summary?.assignments ?? 0} assignments
+                        {titleCase(roster.status)} v{roster.version} Â· {pct(roster.summary?.coveragePct)} Â· {roster.summary?.assignments ?? 0} assignments
                       </option>
                     ))}
                   </Select>
@@ -806,7 +806,7 @@ export default function SimulatorPage() {
                   allocations={allocations}
                 />
                 <Field label="Scenario name" hint="Optional. Defaults to the change type and month.">
-                  <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={`e.g. ${CHANGE_LABELS[changeType]} · ${monthLabel(month)}`} maxLength={120} />
+                  <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={`e.g. ${CHANGE_LABELS[changeType]} Â· ${monthLabel(month)}`} maxLength={120} />
                 </Field>
                 <Field label="Description">
                   <Textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Why are you testing this change?" rows={2} />
@@ -817,7 +817,7 @@ export default function SimulatorPage() {
 
             <Panel title="Saved scenarios" icon={Layers} subtitle="For the selected month">
               {scenariosFetch.loading && !scenariosFetch.data ? (
-                <Loading label="Loading scenarios…" />
+                <Loading label="Loading scenariosâ€¦" />
               ) : !scenarios.length ? (
                 <p className="small muted">No saved scenarios for this month yet. Run one to compare a proposed change.</p>
               ) : (
@@ -837,7 +837,7 @@ export default function SimulatorPage() {
                       </span>
                       {scenario.result?.impact && (
                         <span className="scenario-item-meta">
-                          <span>{scenario.result.impact.assignmentsRemoved} removed · {scenario.result.impact.assignmentsAdded} added</span>
+                          <span>{scenario.result.impact.assignmentsRemoved} removed Â· {scenario.result.impact.assignmentsAdded} added</span>
                           {scenario.result.impact.newCritical > 0 && <Badge tone="danger">{scenario.result.impact.newCritical} new critical</Badge>}
                         </span>
                       )}
@@ -850,7 +850,7 @@ export default function SimulatorPage() {
 
           <div>
             {loadingScenario ? (
-              <div className="card"><Loading label="Loading scenario result…" /></div>
+              <div className="card"><Loading label="Loading scenario resultâ€¦" /></div>
             ) : payload?.result ? (
               <ResultView
                 payload={payload}

@@ -380,7 +380,7 @@ function EmployeeDrawer({ employeeId, processes, pods, isManager, onClose, onEdi
               </div>
 
               <div className="card panel" style={{ boxShadow: 'none' }}>
-                <div className="section-label">Allocated processes</div>
+                <div className="section-label">Allocated service lines</div>
                 {employee.processes?.length ? (
                   <div className="chip-list">
                     {employee.processes.map((process) => (
@@ -404,7 +404,7 @@ function EmployeeDrawer({ employeeId, processes, pods, isManager, onClose, onEdi
                   <table className="table table-compact">
                     <thead>
                       <tr>
-                        <th>Brand / Process</th>
+                        <th>Client / Service line</th>
                         <th>Window</th>
                         <th className="num">Units</th>
                         <th>Flags</th>
@@ -414,7 +414,7 @@ function EmployeeDrawer({ employeeId, processes, pods, isManager, onClose, onEdi
                       {data.allocations.map((allocation) => (
                         <tr key={allocation._id}>
                           <td>
-                            <div className="cell-main">{allocation.process?.name || 'Process'}</div>
+                            <div className="cell-main">{allocation.process?.name || 'Service line'}</div>
                             <div className="cell-sub">
                               <span className="mono">{allocation.process?.code || '—'}</span> · {allocation.brand?.name || '—'}
                             </div>
@@ -626,7 +626,7 @@ export default function EmployeesPage() {
           <div className="stat-sub">Across {pods.filter((pod) => pod.status === 'active').length} active pods</div>
         </div>
         <div className="card stat-card tone-success">
-          <div className="stat-top"><span className="stat-label">Allocated to processes</span><span className="stat-icon"><Layers /></span></div>
+          <div className="stat-top"><span className="stat-label">Allocated to service lines</span><span className="stat-icon"><Layers /></span></div>
           <div className="stat-value">{stats.allocated}</div>
           <div className="stat-sub">of {employees.length} shown</div>
         </div>
@@ -668,9 +668,9 @@ export default function EmployeesPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Process">
+          <Field label="Service line">
             <Select value={filters.process} onChange={(event) => setFilter('process', event.target.value)}>
-              <option value="">All processes</option>
+              <option value="">All service lines</option>
               {filteredProcesses.map((process) => (
                 <option key={process._id} value={String(process._id)}>{process.code} · {process.name}</option>
               ))}

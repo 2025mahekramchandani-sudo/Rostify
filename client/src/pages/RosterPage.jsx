@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
@@ -68,7 +68,7 @@ function sortByEmpId(a, b) {
 }
 
 function describeEntry(entry) {
-  if (entry.status === 'working') return `${entry.process?.code || 'Process'} · ${entry.process?.name || ''}`;
+  if (entry.status === 'working') return `${entry.process?.code || 'Service line'} Â· ${entry.process?.name || ''}`;
   return ENTRY_STATUS_LABELS[entry.status] || titleCase(entry.status);
 }
 
@@ -279,7 +279,7 @@ function StaffRosterPage() {
     try {
       const result = await api.post('/rosters/generate', { month });
       toast.success(
-        `Generated ${monthLabel(month)} v${result.roster.version} · ${result.roster.summary.coveragePct}% coverage${result.roster.summary.unsatisfied ? `, ${result.roster.summary.unsatisfied} unsatisfied slot(s)` : ''}.`
+        `Generated ${monthLabel(month)} v${result.roster.version} Â· ${result.roster.summary.coveragePct}% coverage${result.roster.summary.unsatisfied ? `, ${result.roster.summary.unsatisfied} unsatisfied slot(s)` : ''}.`
       );
       await rostersFetch.reload();
       setSelectedId(result.roster._id);
@@ -356,7 +356,7 @@ function StaffRosterPage() {
   if (rostersFetch.loading && !rostersFetch.data) {
     return (
       <div className="card">
-        <Loading label="Loading rosters…" />
+        <Loading label="Loading rostersâ€¦" />
       </div>
     );
   }
@@ -377,13 +377,13 @@ function StaffRosterPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">
-            Roster planner
+            Roster board
             {roster && <Badge tone={ROSTER_STATUS_TONES[roster.status] || 'neutral'} dot>{titleCase(roster.status)}</Badge>}
             {roster && <Badge tone="neutral">v{roster.version}</Badge>}
           </h1>
           <p className="page-desc">
             {monthLabel(month)} roster built from brand calendars, process staffing rules, allocations, approved leave and availability.
-            {isPublished && ' This version is published and immutable — regenerate to start a new draft.'}
+            {isPublished && ' This version is published and immutable â€” regenerate to start a new draft.'}
           </p>
         </div>
         <div className="page-actions">
@@ -407,7 +407,7 @@ function StaffRosterPage() {
               <Select value={selectedId} onChange={(event) => setSelectedId(event.target.value)} aria-label="Roster version">
                 {rosters.map((item) => (
                   <option key={item._id} value={item._id}>
-                    v{item.version} · {titleCase(item.status)} · {item.summary?.coveragePct ?? 0}% coverage
+                    v{item.version} Â· {titleCase(item.status)} Â· {item.summary?.coveragePct ?? 0}% coverage
                   </option>
                 ))}
               </Select>
@@ -425,7 +425,7 @@ function StaffRosterPage() {
             )}
             {!isManager && (
               <Badge tone="info" className="badge-lg">
-                Read-only for pod leads · raise suggestions from the Issues tab
+                Read-only for pod leads Â· raise suggestions from the Issues tab
               </Badge>
             )}
           </div>
@@ -533,14 +533,14 @@ function StaffRosterPage() {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Process">
+                <Field label="Service line">
                   <Select value={filters.process} onChange={(event) => setFilters((f) => ({ ...f, process: event.target.value }))}>
-                    <option value="">All processes</option>
+                    <option value="">All service lines</option>
                     {processOptions
                       .filter((process) => !selectedBrand || String(process.brand) === selectedBrand)
                       .map((process) => (
                         <option key={process._id} value={String(process._id)}>
-                          {process.code} · {process.name}
+                          {process.code} Â· {process.name}
                         </option>
                       ))}
                   </Select>
@@ -566,7 +566,7 @@ function StaffRosterPage() {
 
           {detailFetch.loading && !detail && (
             <div className="card">
-              <Loading label="Loading roster detail…" />
+              <Loading label="Loading roster detailâ€¦" />
             </div>
           )}
           {detailFetch.error && !detail && <div className="card"><ErrorState message={detailFetch.error} onRetry={detailFetch.reload} /></div>}
@@ -655,10 +655,10 @@ function StaffRosterPage() {
                             <td>
                               <div className="cell-main">{employee.name}</div>
                               <div className="cell-sub">
-                                {employee.empId} · {employee.designation || '—'}
+                                {employee.empId} Â· {employee.designation || 'â€”'}
                               </div>
                             </td>
-                            <td className="small muted nowrap">{employee.podName || '—'}</td>
+                            <td className="small muted nowrap">{employee.podName || 'â€”'}</td>
                             <td className="num">{stats.working}</td>
                             <td className="num">{stats.assignments}</td>
                             <td className="num">{stats.weekly_off}</td>
@@ -672,7 +672,7 @@ function StaffRosterPage() {
                                   let label = dayNumber(date);
                                   if (cell?.working.length) {
                                     cls = cell.working.length > 1 ? 'working multi' : 'working';
-                                    label = cell.working.length > 1 ? `${dayNumber(date)}·${cell.working.length}` : dayNumber(date);
+                                    label = cell.working.length > 1 ? `${dayNumber(date)}Â·${cell.working.length}` : dayNumber(date);
                                   } else if (cell?.other.length) {
                                     cls = cell.other[0].status;
                                   }
@@ -682,7 +682,7 @@ function StaffRosterPage() {
                                       key={date}
                                       type="button"
                                       className={cx('day-pill', cls, conflict && 'has-conflict', readOnly && 'ro')}
-                                      title={`${date}${cell?.working.length ? ` · ${cell.working.map((item) => item.process?.code || 'Working').join(', ')}` : cell?.other.length ? ` · ${ENTRY_STATUS_LABELS[cell.other[0].status]}` : ' · Not scheduled'}`}
+                                      title={`${date}${cell?.working.length ? ` Â· ${cell.working.map((item) => item.process?.code || 'Working').join(', ')}` : cell?.other.length ? ` Â· ${ENTRY_STATUS_LABELS[cell.other[0].status]}` : ' Â· Not scheduled'}`}
                                       onClick={() => setTarget({ employeeId: String(employee._id), date })}
                                     >
                                       {label}
@@ -775,7 +775,7 @@ function FragmentGroup({ group, dates, entriesByEmployee, openConflictKeys, canE
     <>
       <tr className="pod-row">
         <td colSpan={dates.length + 1}>
-          {group.name} {group.code ? `· ${group.code}` : ''} · {group.employees.length} employee{group.employees.length === 1 ? '' : 's'}
+          {group.name} {group.code ? `Â· ${group.code}` : ''} Â· {group.employees.length} employee{group.employees.length === 1 ? '' : 's'}
         </td>
       </tr>
       {group.employees.map((employee) => {
@@ -787,7 +787,7 @@ function FragmentGroup({ group, dates, entriesByEmployee, openConflictKeys, canE
                 <div className="emp-meta">
                   <strong>{employee.name}</strong>
                   <small>
-                    {employee.empId} · {employee.designation || 'Team member'}
+                    {employee.empId} Â· {employee.designation || 'Team member'}
                   </small>
                 </div>
               </div>
@@ -799,19 +799,19 @@ function FragmentGroup({ group, dates, entriesByEmployee, openConflictKeys, canE
               const working = cell?.working || [];
               let cls = 'cell';
               let content = null;
-              let title = `${employee.name} · ${date} · Not scheduled`;
+              let title = `${employee.name} Â· ${date} Â· Not scheduled`;
               if (working.length) {
                 content = working.map((entry) => (
                   <span key={entry._id} className="mini" title={entry.process?.name || ''}>
                     {entry.process?.code || 'WK'}
                   </span>
                 ));
-                title = `${employee.name} · ${date} · ${working.map((entry) => `${entry.process?.code || 'Working'} (${entry.process?.name || ''})`).join(', ')}`;
+                title = `${employee.name} Â· ${date} Â· ${working.map((entry) => `${entry.process?.code || 'Working'} (${entry.process?.name || ''})`).join(', ')}`;
               } else if (other) {
                 cls += ` status ${other.status}`;
-                const short = { weekly_off: 'WO', leave: 'LV', holiday: 'HL', unassigned: 'UN' }[other.status] || '—';
+                const short = { weekly_off: 'WO', leave: 'LV', holiday: 'HL', unassigned: 'UN' }[other.status] || 'â€”';
                 content = short;
-                title = `${employee.name} · ${date} · ${ENTRY_STATUS_LABELS[other.status]}`;
+                title = `${employee.name} Â· ${date} Â· ${ENTRY_STATUS_LABELS[other.status]}`;
               }
               if (conflict) cls += ' has-conflict';
               if (!canEdit) cls += ' ro';
@@ -844,7 +844,7 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
   if (coverageFetch.loading && !data) {
     return (
       <div className="card">
-        <Loading label="Loading process coverage…" />
+        <Loading label="Loading service line coverageâ€¦" />
       </div>
     );
   }
@@ -859,7 +859,7 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
   if (!processes.length) {
     return (
       <Panel title="Roster by process" icon={ListChecks}>
-        <EmptyState icon={ListChecks} title="No process coverage data" message="There are no operating processes for this roster scope." />
+        <EmptyState icon={ListChecks} title="No service line coverage data" message="There are no operating service lines for this roster scope." />
       </Panel>
     );
   }
@@ -871,12 +871,12 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
 
   return (
     <div className="stack">
-      <Panel title="Process coverage snapshot" icon={ListChecks} subtitle="Required vs genuinely covered shifts for every process in this roster">
+      <Panel title="Service line coverage snapshot" icon={ListChecks} subtitle="Required vs genuinely covered shifts for every process in this roster">
         <div className="table-wrap">
           <table className="table table-compact">
             <thead>
               <tr>
-                <th>Process</th>
+                <th>Service line</th>
                 <th>Brand</th>
                 <th className="num">Required</th>
                 <th className="num">Filled</th>
@@ -909,14 +909,14 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
       </Panel>
 
       <Panel
-        title={`${selected.processName} · day-by-day`}
+        title={`${selected.processName} Â· day-by-day`}
         icon={CalendarDays}
-        subtitle={`${selected.brandName} · ${selected.brandCode} · ${selected.filled}/${selected.required} shifts covered this month`}
+        subtitle={`${selected.brandName} Â· ${selected.brandCode} Â· ${selected.filled}/${selected.required} shifts covered this month`}
         actions={
           <Select value={processId} onChange={(event) => setProcessId(event.target.value)} aria-label="Choose process" style={{ width: 240 }}>
             {processes.map((process) => (
               <option key={process.processId} value={process.processId}>
-                {process.processCode} · {process.processName}
+                {process.processCode} Â· {process.processName}
               </option>
             ))}
           </Select>
@@ -924,16 +924,16 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
       >
         <div className="day-tabs">
           {selected.days.map((day) => (
-            <button key={day.date} type="button" className={cx('day-tab', selectedDate === day.date && 'active')} onClick={() => setSelectedDate(day.date)} title={`${day.date} · ${day.assigned}/${day.required} (${titleCase(day.status)})`}>
+            <button key={day.date} type="button" className={cx('day-tab', selectedDate === day.date && 'active')} onClick={() => setSelectedDate(day.date)} title={`${day.date} Â· ${day.assigned}/${day.required} (${titleCase(day.status)})`}>
               <span>{dayLabel(day.date)} {dayNumber(day.date)}</span>
-              <strong>{day.status === 'closed' ? '—' : `${day.assigned}/${day.required}`}</strong>
+              <strong>{day.status === 'closed' ? 'â€”' : `${day.assigned}/${day.required}`}</strong>
               <span className={cx('gap-dot', day.status !== 'understaffed' && day.status !== 'none' && 'off')} />
             </button>
           ))}
         </div>
         <div className="row" style={{ gap: 8 }}>
           <Badge tone={dayCell?.status === 'adequate' ? 'success' : dayCell?.status === 'understaffed' ? 'warning' : dayCell?.status === 'none' ? 'danger' : 'neutral'}>
-            {longDate(selectedDate)} · {dayCell?.status === 'closed' ? 'Process closed' : `${dayCell?.assigned ?? 0} of ${dayCell?.required ?? 0} covered`}
+            {longDate(selectedDate)} Â· {dayCell?.status === 'closed' ? 'Process closed' : `${dayCell?.assigned ?? 0} of ${dayCell?.required ?? 0} covered`}
           </Badge>
           {dayCell && dayCell.status !== 'closed' && dayCell.assigned < dayCell.required && (
             <span className="small text-danger">Short by {dayCell.required - dayCell.assigned} shift{dayCell.required - dayCell.assigned === 1 ? '' : 's'}</span>
@@ -962,12 +962,12 @@ function ProcessView({ coverageFetch, entries, dates, readOnly, onOpenDay }) {
                   <tr key={entry._id}>
                     <td>
                       <div className="cell-main">{entry.employee?.name}</div>
-                      <div className="cell-sub">{entry.employee?.empId} · {entry.employee?.designation}</div>
+                      <div className="cell-sub">{entry.employee?.empId} Â· {entry.employee?.designation}</div>
                     </td>
-                    <td className="small muted">—</td>
+                    <td className="small muted">â€”</td>
                     <td className="num">{entry.workloadUnits}</td>
                     <td><Badge tone={entry.source === 'manual' ? 'purple' : entry.source === 'simulation' ? 'info' : 'neutral'}>{titleCase(entry.source || 'engine')}</Badge></td>
-                    <td className="small muted">{entry.note || '—'}</td>
+                    <td className="small muted">{entry.note || 'â€”'}</td>
                     <td>
                       <Button variant="ghost" size="sm" onClick={() => onOpenDay(String(entry.employee?._id), entry.date)}>
                         {readOnly ? 'Inspect' : 'Edit'}
@@ -1056,14 +1056,14 @@ function DayView({ detail, dates, filteredEntries, visibleEmployees, readOnly, o
                       <tr key={employee._id}>
                         <td>
                           <div className="cell-main">{employee.name}</div>
-                          <div className="cell-sub">{employee.empId} · {employee.designation || '—'}</div>
+                          <div className="cell-sub">{employee.empId} Â· {employee.designation || 'â€”'}</div>
                         </td>
                         <td>
                           {working.length ? (
                             <div className="chip-list">
                               {working.map((entry) => (
                                 <Badge key={entry._id} tone="accent">
-                                  {entry.process?.code} · {entry.process?.name}
+                                  {entry.process?.code} Â· {entry.process?.name}
                                 </Badge>
                               ))}
                             </div>
@@ -1073,7 +1073,7 @@ function DayView({ detail, dates, filteredEntries, visibleEmployees, readOnly, o
                             <span className="muted small">Not scheduled</span>
                           )}
                         </td>
-                        <td className="num">{working.reduce((sum, entry) => sum + (entry.workloadUnits || 0), 0) || '—'}</td>
+                        <td className="num">{working.reduce((sum, entry) => sum + (entry.workloadUnits || 0), 0) || 'â€”'}</td>
                         <td>
                           <Button variant="ghost" size="sm" onClick={() => onOpenDay(String(employee._id), selectedDate)}>
                             {readOnly ? 'Inspect' : 'Edit'}
@@ -1089,7 +1089,7 @@ function DayView({ detail, dates, filteredEntries, visibleEmployees, readOnly, o
 
         <Panel title="Required coverage that day" icon={ListChecks} subtitle="Only operating processes are listed">
           {coverageFetch.loading && !coverageFetch.data ? (
-            <Loading label="Loading coverage…" />
+            <Loading label="Loading coverageâ€¦" />
           ) : processRows.length ? (
             <div className="stack-sm">
               {processRows.map((process) => {
@@ -1111,7 +1111,7 @@ function DayView({ detail, dates, filteredEntries, visibleEmployees, readOnly, o
               })}
             </div>
           ) : (
-            <div className="chart-empty">No process coverage recorded for {longDate(selectedDate)}.</div>
+            <div className="chart-empty">No service line coverage recorded for {longDate(selectedDate)}.</div>
           )}
         </Panel>
       </div>
@@ -1219,7 +1219,7 @@ function IssuesView({ roster, conflicts, conflictCount, suggestions, engineNotes
                       </Badge>
                       <Badge tone="neutral">{CONFLICT_TYPE_LABELS[conflict.type] || titleCase(conflict.type)}</Badge>
                       {conflict.date && <Badge tone="neutral">{conflict.date}</Badge>}
-                      {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` · ${conflict.employee.empId}` : ''}</Badge>}
+                      {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` Â· ${conflict.employee.empId}` : ''}</Badge>}
                       {conflict.process?.code && <span className="code-chip">{conflict.process.code}</span>}
                       {conflict.status === 'acknowledged' && <Badge tone="neutral">Acknowledged</Badge>}
                     </div>
@@ -1262,7 +1262,7 @@ function IssuesView({ roster, conflicts, conflictCount, suggestions, engineNotes
               </Button>
             </div>
             {!suggestions.length ? (
-              <EmptyState icon={MessageSquarePlus} title="No suggestions yet" message="Use “Raise suggestion” to flag a swap, weekly-off request or coverage concern for manager review." />
+              <EmptyState icon={MessageSquarePlus} title="No suggestions yet" message="Use â€œRaise suggestionâ€ to flag a swap, weekly-off request or coverage concern for manager review." />
             ) : (
               <div className="stack-sm">
                 {suggestions.map((suggestion) => (
@@ -1275,7 +1275,7 @@ function IssuesView({ roster, conflicts, conflictCount, suggestions, engineNotes
                       {suggestion.date && <Badge tone="neutral">{suggestion.date}</Badge>}
                       {suggestion.employee?.name && <Badge tone="info">{suggestion.employee.name}</Badge>}
                       <span className="small muted" style={{ marginLeft: 'auto' }}>
-                        {suggestion.createdByName || 'Team member'} · {timestamp(suggestion.createdAt)}
+                        {suggestion.createdByName || 'Team member'} Â· {timestamp(suggestion.createdAt)}
                       </span>
                     </div>
                     <div className="msg">{suggestion.message}</div>
@@ -1406,7 +1406,7 @@ function DayEditorModal({ roster, target, detail, canEdit, conflicts, onClose, o
       const result = await api.post(`/rosters/${roster._id}/entries`, body);
       onChanged(
         result.critical
-          ? `Saved. Roster now has ${result.critical} critical conflict(s) — review them before publishing.`
+          ? `Saved. Roster now has ${result.critical} critical conflict(s) â€” review them before publishing.`
           : `Saved ${target.date} for ${master?.name || 'employee'}. Coverage ${result.coverage.pct}%.`
       );
       onClose();
@@ -1443,8 +1443,8 @@ function DayEditorModal({ roster, target, detail, canEdit, conflicts, onClose, o
       open
       onClose={onClose}
       icon={CalendarDays}
-      title={`${master?.name || 'Employee'} · ${longDate(target.date)}`}
-      subtitle={`${master?.empId || ''} · ${master?.designation || ''}${canEdit ? '' : ' · Read-only roster'}`}
+      title={`${master?.name || 'Employee'} Â· ${longDate(target.date)}`}
+      subtitle={`${master?.empId || ''} Â· ${master?.designation || ''}${canEdit ? '' : ' Â· Read-only roster'}`}
       size="md"
       footer={
         <>
@@ -1488,10 +1488,10 @@ function DayEditorModal({ roster, target, detail, canEdit, conflicts, onClose, o
                     )}
                   </div>
                   <div className="cell-sub">
-                    {entry.brand?.name ? `${entry.brand.name} · ` : ''}
-                    {entry.status === 'working' ? `${entry.workloadUnits} workload unit(s) · ` : ''}
+                    {entry.brand?.name ? `${entry.brand.name} Â· ` : ''}
+                    {entry.status === 'working' ? `${entry.workloadUnits} workload unit(s) Â· ` : ''}
                     source {titleCase(entry.source || 'engine')}
-                    {entry.note ? ` · ${entry.note}` : ''}
+                    {entry.note ? ` Â· ${entry.note}` : ''}
                   </div>
                 </div>
                 {canEdit && (
@@ -1534,20 +1534,20 @@ function DayEditorModal({ roster, target, detail, canEdit, conflicts, onClose, o
             </Field>
             {mode === 'working' && (
               <Field
-                label="Process"
+                label="Service line"
                 hint={
                   allocLoading
-                    ? 'Loading allocations…'
+                    ? 'Loading allocationsâ€¦'
                     : uniqueProcesses.length
-                      ? 'Only processes with an active allocation on this date can be assigned.'
-                      : 'This employee has no active process allocations — create one in Resource Allocation first.'
+                      ? 'Only service lines with an active allocation on this date can be assigned.'
+                      : 'This employee has no active process allocations â€” create one in Resource Allocation first.'
                 }
               >
                 <Select value={processId} onChange={(event) => setProcessId(event.target.value)} disabled={allocLoading || !uniqueProcesses.length} required>
-                  <option value="">{allocLoading ? 'Loading…' : 'Choose process'}</option>
+                  <option value="">{allocLoading ? 'Loadingâ€¦' : 'Choose process'}</option>
                   {uniqueProcesses.map((process) => (
                     <option key={process._id} value={String(process._id)}>
-                      {process.code} · {process.name}
+                      {process.code} Â· {process.name}
                     </option>
                   ))}
                 </Select>
@@ -1609,7 +1609,7 @@ function SuggestionModal({ open, roster, employees, dates, onClose, onCreated, o
       onClose={onClose}
       icon={MessageSquarePlus}
       title="Raise a roster suggestion"
-      subtitle={`${monthLabel(roster.month)} v${roster.version} · visible to managers for review`}
+      subtitle={`${monthLabel(roster.month)} v${roster.version} Â· visible to managers for review`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -1630,7 +1630,7 @@ function SuggestionModal({ open, roster, employees, dates, onClose, onCreated, o
             <option value="">Not employee-specific</option>
             {sortedEmployees.map((employee) => (
               <option key={employee._id} value={String(employee._id)}>
-                {employee.empId} · {employee.name}
+                {employee.empId} Â· {employee.name}
               </option>
             ))}
           </Select>
@@ -1643,7 +1643,7 @@ function SuggestionModal({ open, roster, employees, dates, onClose, onCreated, o
             ))}
           </Select>
         </Field>
-        <Field label="Message" required className="full" hint="Explain the requested change and why it matters — e.g. a swap, preferred weekly off, or coverage worry." error={form.message.length > 500 ? 'Keep it under 500 characters.' : ''}>
+        <Field label="Message" required className="full" hint="Explain the requested change and why it matters â€” e.g. a swap, preferred weekly off, or coverage worry." error={form.message.length > 500 ? 'Keep it under 500 characters.' : ''}>
           <Textarea value={form.message} onChange={(event) => setForm((f) => ({ ...f, message: event.target.value }))} placeholder="Example: Swap Riya's Tuesday CS shift with Wednesday so she can attend a family event." maxLength={500} />
         </Field>
       </form>
@@ -1687,7 +1687,7 @@ function MyRosterView() {
         <div>
           <p className="eyebrow">My schedule</p>
           <h2 className="hero-title">{employee?.name || 'My roster'}</h2>
-          <p className="hero-sub">{[employee?.empId, employee?.designation, employee?.podName].filter(Boolean).join(' · ')}</p>
+          <p className="hero-sub">{[employee?.empId, employee?.designation, employee?.podName].filter(Boolean).join(' Â· ')}</p>
         </div>
         <div className="hero-meta">
           <Badge tone={roster?.status ? (ROSTER_STATUS_TONES[roster.status] || 'neutral') : 'neutral'} dot>
@@ -1704,7 +1704,7 @@ function MyRosterView() {
         <div className="stat-card"><div className="stat-label">Holidays</div><div className="stat-value">{summary.holiday}</div><div className="stat-sub">Calendar holidays</div></div>
       </div>
 
-      <Panel title="Monthly roster" subtitle={roster ? monthLabel(month) + ' · ' + roster.status + ' version ' + roster.version : monthLabel(month)} icon={CalendarDays}
+      <Panel title="Monthly roster" subtitle={roster ? monthLabel(month) + ' Â· ' + roster.status + ' version ' + roster.version : monthLabel(month)} icon={CalendarDays}
         actions={<Button variant="secondary" size="sm" icon={RefreshCw} onClick={refetch}>Refresh</Button>}>
         {state === 'not_generated' && (
           <EmptyState icon={CalendarDays} title="Roster not generated yet" message={'There is no roster for ' + monthLabel(month) + ' yet. Please check back after your manager publishes it.'} />
@@ -1745,7 +1745,7 @@ function MyRosterView() {
         <Panel title="Day-by-day details" subtitle="Everything scheduled for you this month">
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Process</th><th>Brand</th><th>Notes</th></tr></thead>
+              <thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Service line</th><th>Brand</th><th>Notes</th></tr></thead>
               <tbody>
                 {days.map((date) => {
                   const entry = byDate.get(date);
@@ -1755,8 +1755,8 @@ function MyRosterView() {
                       <td className="mono">{date}</td>
                       <td>{dayLabel(date)}</td>
                       <td><Badge tone={statusTone(status)} dot>{statusLabel(status)}</Badge></td>
-                      <td>{entry?.process?.name || entry?.process?.code || '—'}</td>
-                      <td>{entry?.brand?.name || entry?.brand?.code || '—'}</td>
+                      <td>{entry?.process?.name || entry?.process?.code || 'â€”'}</td>
+                      <td>{entry?.brand?.name || entry?.brand?.code || 'â€”'}</td>
                       <td className="muted">{entry?.note || ''}</td>
                     </tr>
                   );

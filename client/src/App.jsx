@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+﻿import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UiProvider } from './context/UiContext';
 import AppShell from './components/layout/AppShell';
@@ -10,7 +10,6 @@ import RosterPage from './pages/RosterPage';
 import EmployeesPage from './pages/EmployeesPage';
 import PodsPage from './pages/PodsPage';
 import BrandsPage from './pages/BrandsPage';
-import ProcessesPage from './pages/ProcessesPage';
 import AllocationsPage from './pages/AllocationsPage';
 import LeavePage from './pages/LeavePage';
 import CoveragePage from './pages/CoveragePage';
@@ -25,7 +24,7 @@ function Splash() {
         <BrandMark size={24} />
         <span className="splash-copy">
           <strong>RostIfy</strong>
-          <span>Restoring your session…</span>
+          <span>Restoring your sessionâ€¦</span>
         </span>
         <span className="spinner" aria-hidden="true" />
       </div>
@@ -88,13 +87,13 @@ export default function App() {
               <Route path="employees" element={<RequireStaff><EmployeesPage /></RequireStaff>} />
               <Route path="pods" element={<RequireStaff><PodsPage /></RequireStaff>} />
               <Route path="brands" element={<RequireStaff><BrandsPage /></RequireStaff>} />
-              <Route path="processes" element={<RequireStaff><ProcessesPage /></RequireStaff>} />
               <Route path="allocations" element={<RequireStaff><AllocationsPage /></RequireStaff>} />
               <Route path="leave" element={<RequireStaff><LeavePage /></RequireStaff>} />
               <Route path="coverage" element={<RequireStaff><CoveragePage /></RequireStaff>} />
               <Route path="simulator" element={<RequireManager><SimulatorPage /></RequireManager>} />
               <Route path="reports" element={<RequireStaff><ReportsPage /></RequireStaff>} />
               <Route path="settings" element={<RequireStaff><SettingsPage /></RequireStaff>} />
+              <Route path="processes" element={<Navigate to="/brands" replace />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

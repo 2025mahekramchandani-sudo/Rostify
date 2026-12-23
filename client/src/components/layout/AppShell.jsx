@@ -15,7 +15,6 @@ import {
   Settings,
   ShoppingBag,
   Users,
-  Workflow,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -26,29 +25,28 @@ import { IconButton } from '../ui';
 
 export const NAV_SECTIONS = [
   {
+    label: 'Plan',
+    items: [
+      { to: '/', label: 'Control Room', icon: LayoutDashboard, end: true, title: 'Control room', subtitle: 'Live staffing pulse and actions for the selected month', usesMonth: true },
+      { to: '/roster', label: 'Roster Board', icon: CalendarDays, title: 'Roster board', subtitle: 'Build, review and publish monthly schedules', usesMonth: true },
+      { to: '/coverage', label: 'Coverage Radar', icon: CalendarDays, title: 'Coverage radar', subtitle: 'Find staffing gaps before they become problems', usesMonth: true },
+      { to: '/simulator', label: 'What-If Lab', icon: FlaskConical, title: 'What-if lab', subtitle: 'Test changes safely before applying them', usesMonth: true, managerOnly: true },
+    ],
+  },
+  {
+    label: 'People',
+    items: [
+      { to: '/employees', label: 'People', icon: Users, title: 'People', subtitle: 'Team members, skills and availability', usesMonth: false },
+      { to: '/allocations', label: 'Assignments', icon: Network, title: 'Assignments', subtitle: 'Who is mapped to which client work', usesMonth: false },
+      { to: '/leave', label: 'Time Off', icon: CalendarOff, title: 'Time off', subtitle: 'Leave requests, holidays and comp-offs', usesMonth: true },
+    ],
+  },
+  {
     label: 'Workspace',
     items: [
-      { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, title: 'Overview', subtitle: 'Your workspace at a glance', usesMonth: true },
-      { to: '/roster', label: 'Roster', icon: CalendarDays, title: 'Roster', subtitle: 'Plan and review monthly schedules', usesMonth: true },
-      { to: '/coverage', label: 'Coverage', icon: CalendarDays, title: 'Coverage', subtitle: 'See where staffing is tight', usesMonth: true },
-      { to: '/simulator', label: 'Simulator', icon: FlaskConical, title: 'Scenario simulator', subtitle: 'Test roster changes safely before applying', usesMonth: true, managerOnly: true },
-    ],
-  },
-  {
-    label: 'Team',
-    items: [
-      { to: '/employees', label: 'Employees', icon: Users, title: 'Employees', subtitle: 'People and availability', usesMonth: false },
-      { to: '/allocations', label: 'Allocations', icon: Network, title: 'Allocations', subtitle: 'Who is assigned to what', usesMonth: false },
-      { to: '/leave', label: 'Leave', icon: CalendarOff, title: 'Leave', subtitle: 'Requests, holidays and comp-offs', usesMonth: true },
-    ],
-  },
-  {
-    label: 'Setup',
-    items: [
-      { to: '/pods', label: 'Pods', icon: Layers, title: 'Pods', subtitle: 'Teams and ownership', usesMonth: false },
-      { to: '/brands', label: 'Brands', icon: ShoppingBag, title: 'Brands', subtitle: 'Clients and calendars', usesMonth: false },
-      { to: '/processes', label: 'Processes', icon: Workflow, title: 'Processes', subtitle: 'Workflows and staffing rules', usesMonth: false },
-      { to: '/reports', label: 'Reports', icon: FileBarChart2, title: 'Reports', subtitle: 'Exports and audit trail', usesMonth: true, managerOnly: true },
+      { to: '/pods', label: 'Teams', icon: Layers, title: 'Teams', subtitle: 'Pods and ownership', usesMonth: false },
+      { to: '/brands', label: 'Clients', icon: ShoppingBag, title: 'Clients', subtitle: 'Brands, calendars and service setup', usesMonth: false },
+      { to: '/reports', label: 'Insights', icon: FileBarChart2, title: 'Insights', subtitle: 'Exports and activity trail', usesMonth: true, managerOnly: true },
       { to: '/settings', label: 'Settings', icon: Settings, title: 'Settings', subtitle: 'Rules and access', usesMonth: false, managerOnly: true },
     ],
   },

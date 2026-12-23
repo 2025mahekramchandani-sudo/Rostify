@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   CalendarRange,
@@ -130,12 +130,12 @@ function AllocationFormModal({ open, allocation, employees, brands, processes, o
       }
     >
       <form id="allocation-form" className="form-grid" onSubmit={submit}>
-        <Field label="Employee" required className="full" hint={selectedEmployee ? `${selectedEmployee.designation}${selectedEmployee.pod?.name ? ` · ${selectedEmployee.pod.name}` : ''} · daily capacity ${selectedEmployee.maxDailyWorkload} units` : 'Choose who receives the process allocation.'}>
+        <Field label="Employee" required className="full" hint={selectedEmployee ? `${selectedEmployee.designation}${selectedEmployee.pod?.name ? ` Â· ${selectedEmployee.pod.name}` : ''} Â· daily capacity ${selectedEmployee.maxDailyWorkload} units` : 'Choose who receives the process allocation.'}>
           <Select value={form.employee} onChange={(event) => set('employee', event.target.value)} disabled={busy}>
             <option value="">Choose employee</option>
             {availableEmployees.map((employee) => (
               <option key={employee._id} value={String(employee._id)}>
-                {employee.empId} · {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
+                {employee.empId} Â· {employee.name}{employee.pod?.name ? ` (${employee.pod.name})` : ''}
               </option>
             ))}
           </Select>
@@ -148,15 +148,15 @@ function AllocationFormModal({ open, allocation, employees, brands, processes, o
           >
             <option value="">Choose brand</option>
             {brands.filter((brand) => brand.status === 'active' || String(brand._id) === form.brand).map((brand) => (
-              <option key={brand._id} value={String(brand._id)}>{brand.name} · {brand.code}</option>
+              <option key={brand._id} value={String(brand._id)}>{brand.name} Â· {brand.code}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Process" required hint={form.brand && !activeProcesses.length ? 'This brand has no active processes.' : 'Only active processes belonging to the brand are listed.'}>
+        <Field label="Service line" required hint={form.brand && !activeProcesses.length ? 'This client has no active service lines.' : 'Only active service lines belonging to the client are listed.'}>
           <Select value={form.process} onChange={(event) => chooseProcess(event.target.value)} disabled={busy || !form.brand} required>
             <option value="">{form.brand ? 'Choose process' : 'Choose a brand first'}</option>
             {activeProcesses.map((process) => (
-              <option key={process._id} value={String(process._id)}>{process.code} · {process.name}</option>
+              <option key={process._id} value={String(process._id)}>{process.code} Â· {process.name}</option>
             ))}
           </Select>
         </Field>
@@ -174,7 +174,7 @@ function AllocationFormModal({ open, allocation, employees, brands, processes, o
           <span>Primary allocation for this employee</span>
         </label>
         <Field label="Note" className="full">
-          <Textarea value={form.note} onChange={(event) => set('note', event.target.value)} placeholder="Training status, handover notes, backup arrangement…" disabled={busy} />
+          <Textarea value={form.note} onChange={(event) => set('note', event.target.value)} placeholder="Training status, handover notes, backup arrangementâ€¦" disabled={busy} />
         </Field>
       </form>
     </Modal>
@@ -255,8 +255,8 @@ export default function AllocationsPage() {
   if (loading) {
     return (
       <div className="stack">
-        <div className="page-head"><div><h1 className="page-title">Resource allocation</h1></div></div>
-        <div className="card"><Loading label="Loading allocations…" /></div>
+        <div className="page-head"><div><h1 className="page-title">Assignments</h1></div></div>
+        <div className="card"><Loading label="Loading allocationsâ€¦" /></div>
       </div>
     );
   }
@@ -274,9 +274,9 @@ export default function AllocationsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Resource allocation</h1>
+          <h1 className="page-title">Assignments</h1>
           <p className="page-desc">
-            Map trained people to brand processes with workload units and effective dates. The scheduler only assigns employees to processes with an active allocation covering the date.
+            Map trained people to client service lines with workload units and effective dates. The scheduler only assigns people to service lines with an active allocation covering the date.
           </p>
         </div>
         <div className="page-actions">
@@ -321,7 +321,7 @@ export default function AllocationsPage() {
           <Field label="Search" className="grow">
             <div className="search-input">
               <Search />
-              <Input placeholder="Employee, brand, process, note…" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
+              <Input placeholder="Employee, brand, process, noteâ€¦" value={filters.q} onChange={(event) => setFilters((f) => ({ ...f, q: event.target.value }))} />
             </div>
           </Field>
           <Field label="Pod">
@@ -340,11 +340,11 @@ export default function AllocationsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Process">
+          <Field label="Service line">
             <Select value={filters.process} onChange={(event) => setFilters((f) => ({ ...f, process: event.target.value }))}>
-              <option value="">All processes</option>
+              <option value="">All service lines</option>
               {brandProcessOptions.map((process) => (
-                <option key={process._id} value={String(process._id)}>{process.code} · {process.name}</option>
+                <option key={process._id} value={String(process._id)}>{process.code} Â· {process.name}</option>
               ))}
             </Select>
           </Field>
@@ -380,7 +380,7 @@ export default function AllocationsPage() {
                 <tr>
                   <th>Employee</th>
                   <th>Brand</th>
-                  <th>Process</th>
+                  <th>Service line</th>
                   <th className="num">Units</th>
                   <th>Effective window</th>
                   <th>Flags</th>
@@ -394,29 +394,29 @@ export default function AllocationsPage() {
                   return (
                     <tr key={allocation._id}>
                       <td>
-                        <div className="cell-main">{allocation.employee?.name || '—'}</div>
+                        <div className="cell-main">{allocation.employee?.name || 'â€”'}</div>
                         <div className="cell-sub">
-                          {allocation.employee?.empId} · {allocation.employee?.designation || '—'}
-                          {master?.pod?.name ? ` · ${master.pod.name}` : ''}
+                          {allocation.employee?.empId} Â· {allocation.employee?.designation || 'â€”'}
+                          {master?.pod?.name ? ` Â· ${master.pod.name}` : ''}
                         </div>
                       </td>
                       <td>
-                        <div className="small">{allocation.brand?.name || '—'}</div>
+                        <div className="small">{allocation.brand?.name || 'â€”'}</div>
                         <div className="cell-sub mono">{allocation.brand?.code}</div>
                       </td>
                       <td>
-                        <div className="cell-main">{allocation.process?.name || '—'}</div>
+                        <div className="cell-main">{allocation.process?.name || 'â€”'}</div>
                         <div className="cell-sub mono">{allocation.process?.code}</div>
                       </td>
                       <td className="num">{allocation.workloadUnits}</td>
                       <td className="small nowrap muted">
-                        {allocation.effectiveFrom || '—'} → {allocation.effectiveTo || 'open'}
+                        {allocation.effectiveFrom || 'â€”'} â†’ {allocation.effectiveTo || 'open'}
                       </td>
                       <td>
                         <div className="chip-list">
                           {allocation.isPrimary && <Badge tone="accent">Primary</Badge>}
                           {allocation.note && <span className="meta-chip" title={allocation.note}>Note</span>}
-                          {!allocation.isPrimary && !allocation.note && <span className="muted small">—</span>}
+                          {!allocation.isPrimary && !allocation.note && <span className="muted small">â€”</span>}
                         </div>
                       </td>
                       <td><Badge tone={allocation.status === 'active' ? 'success' : 'neutral'} dot>{titleCase(allocation.status)}</Badge></td>

@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
+  BellRing,
+  CalendarClock,
   CalendarDays,
   CalendarOff,
-  CalendarPlus,
   CheckCircle2,
-  Clock,
-  RefreshCw,
+  Clock3,
+  Flame,
   Radar,
-  ShieldAlert,
-  TrendingUp,
+  RefreshCw,
+  ShieldCheck,
+  Siren,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -28,14 +31,13 @@ import {
   dayNumber,
   longDate,
   monthLabel,
-  monthShort,
   shortDate,
   timeAgo,
   titleCase,
   todayStr,
 } from '../utils/format';
 import { Badge, Button, ErrorState, Loading, Panel, ProgressBar, StatCard } from '../components/ui';
-import { CoverageChart, DonutChart, ColumnChart, Legend, StackedBar } from '../components/charts';
+import { ColumnChart, DonutChart, Legend, StackedBar } from '../components/charts';
 
 function defaultDate(month) {
   const today = todayStr();
@@ -50,7 +52,12 @@ function greeting() {
   return 'Good evening';
 }
 
-const SUSTAINED_ICON = { width: 14, height: 14 };
+function healthLabel(pct, hasRoster) {
+  if (!hasRoster) return { label: 'No roster yet', tone: 'neutral', icon: CalendarClock };
+  if (pct >= 99) return { label: 'Healthy', tone: 'success', icon: ShieldCheck };
+  if (pct >= 90) return { label: 'Needs attention', tone: 'warning', icon: AlertTriangle };
+  return { label: 'At risk', tone: 'danger', icon: Siren };
+}
 
 export default function OverviewPage() {
   const { user, isManager } = useAuth();
@@ -58,14 +65,9 @@ export default function OverviewPage() {
   const navigate = useNavigate();
   const [date, setDate] = useState(() => defaultDate(month));
 
-  useEffect(() => {
-    setDate(defaultDate(month));
-  }, [month]);
+  useEffect(() => { setDate(defaultDate(month)); }, [month]);
 
-  const { data, loading, error, reload } = useFetch(
-    () => api.get('/dashboard', { month, date }),
-    [month, date]
-  );
+  const { data, loading, error, reload } = useFetch(() => api.get('/dashboard', { month, date }), [month, date]);
 
   const monthDays = useMemo(() => {
     const [y, m] = month.split('-').map(Number);
@@ -73,30 +75,16 @@ export default function OverviewPage() {
     return { min: `${month}-01`, max: `${month}-${String(total).padStart(2, '0')}` };
   }, [month]);
 
-  const refresh = () => {
-    reload();
-    toast.info('Dashboard refreshed with the latest data.');
-  };
+  const refresh = () => { reload(); toast.info('Control room refreshed.'); };
 
-  if (loading && !data) {
-    return (
-      <div className="card">
-        <Loading label="Loading operations overview…" />
-      </div>
-    );
-  }
-  if (error && !data) {
-    return (
-      <div className="card">
-        <ErrorState message={error} onRetry={reload} />
-      </div>
-    );
-  }
+  if (loading && !data) return <div className="card"><Loading label="Loading control room..." /></div>;
+  if (error && !data) return <div className="card"><ErrorState message={error} onRetry={reload} /></div>;
   if (!data) return null;
 
   const { stats, roster, coverage, todayBreakdown, workloadByPod, staffingByBrand, leaveByType, upcomingIssues, recentChanges, employeesOnLeave } = data;
   const hasRoster = Boolean(roster);
-  const coverageTone = !hasRoster ? 'neutral' : stats.rosterPct >= 99 ? 'success' : stats.rosterPct >= 90 ? 'warning' : 'danger';
+  const health = healthLabel(stats.rosterPct, hasRoster);
+  const HealthIcon = health.icon;
 
   const todaySegments = todayBreakdown
     ? [
@@ -104,388 +92,231 @@ export default function OverviewPage() {
         { label: 'Weekly off', value: todayBreakdown.weeklyOff, color: CHART_COLORS.slate },
         { label: 'Leave', value: todayBreakdown.leave, color: CHART_COLORS.danger },
         { label: 'Holiday', value: todayBreakdown.holiday, color: CHART_COLORS.purple },
-        { label: 'Not scheduled', value: todayBreakdown.notScheduled, color: CHART_COLORS.warning },
+        { label: 'Unassigned', value: todayBreakdown.notScheduled, color: CHART_COLORS.warning },
       ]
     : [];
 
-  const podSeries = workloadByPod.map((pod) => ({ label: pod.name, value: pod.shifts, title: `${pod.name}: ${pod.shifts} working assignments in ${monthLabel(month)}` }));
   const leaveSeries = leaveByType.map((item, index) => ({ label: item.type, value: item.days, color: LEAVE_COLORS[index % LEAVE_COLORS.length] }));
-  const attention = [...coverage.processes].sort((a, b) => a.pct - b.pct || b.gaps - a.gaps || a.processCode.localeCompare(b.processCode)).slice(0, 6);
+  const podSeries = workloadByPod.map((pod) => ({ label: pod.name, value: pod.shifts, title: `${pod.name}: ${pod.shifts} working assignments in ${monthLabel(month)}` }));
+  const watchlist = [...coverage.processes]
+    .sort((a, b) => a.pct - b.pct || b.gaps - a.gaps || a.processCode.localeCompare(b.processCode))
+    .slice(0, 7);
   const maxBrandShifts = Math.max(...staffingByBrand.map((brand) => brand.shifts), 1);
-  const topBrands = staffingByBrand.slice(0, 8);
+  const topBrands = staffingByBrand.slice(0, 7);
+  const actionItems = [
+    { label: 'Pending leave requests', value: stats.pendingLeaveRequests, tone: stats.pendingLeaveRequests > 0 ? 'warning' : 'success', to: '/leave', icon: CalendarOff, hint: stats.pendingLeaveRequests > 0 ? 'Review and respond' : 'All clear' },
+    { label: 'Open critical conflicts', value: stats.openCritical, tone: stats.openCritical > 0 ? 'danger' : 'success', to: '/coverage', icon: Siren, hint: stats.openCritical > 0 ? 'Needs fix in roster/coverage' : 'No critical gaps' },
+    { label: 'Roster status', value: roster ? `${titleCase(roster.status)} v${roster.version}` : 'Missing', tone: !hasRoster ? 'danger' : roster.status === 'published' ? 'success' : 'info', to: '/roster', icon: CalendarDays, hint: hasRoster ? `${stats.rosterPct}% coverage` : 'Generate a roster' },
+  ];
 
   return (
-    <>
-      <div className="hero-strip">
-        <div>
-          <h2>
-            {greeting()}, {user?.name?.split(' ')[0]}.
-          </h2>
-          <p>
-            {isManager ? 'Organisation-wide' : `${user?.podName || 'Pod'} pod`} view for {monthLabel(month)}. Figures are derived live from
-            {hasRoster ? ' the current roster, allocations, leave and configuration.' : ' people, allocations and configuration.'}
+    <div className="page-stack control-room">
+      <section className="control-hero card">
+        <div className="control-hero-main">
+          <p className="eyebrow">Control room</p>
+          <h2 className="hero-title">{greeting()}, {user?.name?.split(' ')[0] || 'there'}.</h2>
+          <p className="hero-sub">
+            {isManager ? 'Live staffing pulse for the whole workspace.' : `Live staffing pulse for ${user?.podName || 'your team'}.`} 
+            {' '}Tracking <strong>{monthLabel(month)}</strong> as of <strong>{longDate(date)}</strong>.
           </p>
-        </div>
-        <div className="row">
-          <label className="hero-date">
-            <CalendarDays size={14} />
-            <span className="hide-sm">Day snapshot</span>
-            <input
-              className="input"
-              type="date"
-              value={date}
-              min={monthDays.min}
-              max={monthDays.max}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (next && next.startsWith(`${month}-`)) setDate(next);
-              }}
-            />
-          </label>
-          <Button variant="secondary" size="sm" icon={RefreshCw} onClick={refresh} loading={loading}>
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      {!hasRoster && (
-        <div className="info-banner warning">
-          <AlertTriangle />
-          <div className="grow">
-            <strong>No roster exists for {monthLabel(month)} yet.</strong> Coverage cards below only reflect people and configuration until a roster is
-            generated.
+          <div className="control-hero-chips">
+            <span className={`health-pill tone-${health.tone}`}><HealthIcon size={14} /> {health.label}</span>
+            <Badge tone={roster ? ROSTER_STATUS_TONES[roster.status] || 'neutral' : 'neutral'} dot>
+              {roster ? `${titleCase(roster.status)} roster · v${roster.version}` : 'No roster for this month'}
+            </Badge>
+            <span className="meta-chip"><Users size={12} /> {stats.activeEmployees} active people</span>
+            <span className="meta-chip"><CalendarDays size={12} /> {stats.activeBrands} clients</span>
           </div>
-          {isManager && (
-            <Button size="sm" variant="secondary" onClick={() => navigate('/roster')}>
-              Open roster planner
-            </Button>
-          )}
         </div>
-      )}
+        <div className="control-hero-side">
+          <label className="control-date">
+            <span>Focus date</span>
+            <input className="input" type="date" value={date} min={monthDays.min} max={monthDays.max} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <div className="control-hero-actions">
+            <Button variant="secondary" icon={RefreshCw} onClick={refresh}>Refresh</Button>
+            <Button variant="primary" icon={CalendarDays} onClick={() => navigate('/roster')}>Open roster</Button>
+          </div>
+        </div>
+      </section>
 
-      <div className="grid grid-5">
-        <StatCard
-          label="Active employees"
-          value={stats.activeEmployees}
-          tone="accent"
-          icon={Users}
-          sub={`${stats.activePods} active pod${stats.activePods === 1 ? '' : 's'} · ${stats.totalEmployees - stats.activeEmployees} inactive`}
-          foot={
-            <>
-              <span><b>{stats.activeBrands}</b> brands</span>
-              <span><b>{stats.activeProcesses}</b> processes</span>
-            </>
-          }
-        />
-        <StatCard
-          label="Roster coverage"
-          value={hasRoster ? `${stats.rosterPct}%` : '—'}
-          tone={coverageTone}
-          icon={Radar}
-          sub={
-            hasRoster ? (
-              <>
-                <Badge tone={ROSTER_STATUS_TONES[roster.status] || 'neutral'} dot>
-                  {titleCase(roster.status)}
-                </Badge>
-                <span>v{roster.version}</span>
-              </>
-            ) : (
-              'No roster generated'
-            )
-          }
-          foot={
-            hasRoster ? (
-              <>
-                <span><b>{stats.filledShifts}</b> / {stats.requiredShifts} shifts covered</span>
-                <span><b>{stats.coverageGaps}</b> gaps</span>
-              </>
-            ) : (
-              <span>Generate a roster to measure coverage</span>
-            )
-          }
-        />
-        <StatCard
-          label="Pending leave requests"
-          value={stats.pendingLeaveRequests}
-          tone="warning"
-          icon={CalendarOff}
-          sub={`${employeesOnLeave.length} approved leave${employeesOnLeave.length === 1 ? '' : 's'} touching ${monthShort(month)}`}
-          foot={
-            <Link to="/leave" className="row" style={{ gap: 4, color: 'inherit' }}>
-              Review requests <ArrowUpRight {...SUSTAINED_ICON} />
-            </Link>
-          }
-        />
-        <StatCard
-          label="Open critical conflicts"
-          value={stats.openCritical}
-          tone={stats.openCritical > 0 ? 'danger' : 'success'}
-          icon={ShieldAlert}
-          sub={`${stats.openWarnings} open warning${stats.openWarnings === 1 ? '' : 's'} on the current roster`}
-          foot={
-            <Link to="/coverage" className="row" style={{ gap: 4, color: 'inherit' }}>
-              Inspect conflicts <ArrowUpRight {...SUSTAINED_ICON} />
-            </Link>
-          }
-        />
-        <StatCard
-          label="Comp-off balance"
-          value={stats.compOffBalance}
-          tone="purple"
-          icon={CalendarPlus}
-          sub="Available comp-off credits across the team"
-          foot={<span>Consumed automatically when a Comp Off leave is approved</span>}
-        />
+      <div className="control-kpis">
+        <div className="control-kpi card tone-teal">
+          <div className="control-kpi-head"><span className="control-kpi-icon"><ShieldCheck size={18} /></span><span className="stat-label">Coverage health</span></div>
+          <div className="control-kpi-value">{hasRoster ? `${stats.rosterPct}%` : '—'}</div>
+          <div className="control-kpi-sub">{hasRoster ? `${stats.assignedCount}/${stats.requiredCount} required slots filled` : 'Generate a roster to measure coverage'}</div>
+          <div className="control-kpi-bar"><ProgressBar value={hasRoster ? stats.rosterPct : 0} tone={health.tone} /></div>
+        </div>
+        <div className="control-kpi card tone-accent">
+          <div className="control-kpi-head"><span className="control-kpi-icon"><UserCheck size={18} /></span><span className="stat-label">People on duty today</span></div>
+          <div className="control-kpi-value">{todayBreakdown?.working ?? '—'}</div>
+          <div className="control-kpi-sub">{todayBreakdown ? `${todayBreakdown.weeklyOff} off · ${todayBreakdown.leave} on leave · ${todayBreakdown.holiday} holiday` : 'No roster for this date'}</div>
+          <div className="control-kpi-bar"><ProgressBar value={todayBreakdown ? (todayBreakdown.working / Math.max(todayBreakdown.total, 1)) * 100 : 0} tone="accent" /></div>
+        </div>
+        <div className="control-kpi card tone-amber">
+          <div className="control-kpi-head"><span className="control-kpi-icon"><BellRing size={18} /></span><span className="stat-label">Needs action</span></div>
+          <div className="control-kpi-value">{stats.pendingLeaveRequests + stats.openCritical}</div>
+          <div className="control-kpi-sub">{stats.pendingLeaveRequests} pending leave · {stats.openCritical} critical conflicts</div>
+          <div className="control-kpi-actions">
+            <Link className="inline-link" to="/leave">Review leave <ArrowUpRight size={13} /></Link>
+            <Link className="inline-link" to="/coverage">Open radar <ArrowUpRight size={13} /></Link>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-3">
-        <Panel
-          title="Day snapshot"
-          icon={Activity}
-          subtitle={todayBreakdown ? longDate(date) : `No roster data for ${shortDate(date)}`}
-          actions={
-            <Link to="/roster" className="btn btn-ghost btn-sm">
-              Open roster <ArrowUpRight size={13} />
-            </Link>
-          }
-        >
+      <div className="grid-2">
+        <Panel title="Today's pulse" subtitle={`Where people stand on ${longDate(date)}`} icon={Activity}>
           {todayBreakdown ? (
-            <>
-              <div className="row" style={{ gap: 10 }}>
-                <Badge tone="accent" className="badge-lg">
-                  {todayBreakdown.working} working
-                </Badge>
-                <Badge tone="neutral" className="badge-lg">
-                  {todayBreakdown.weeklyOff} weekly off
-                </Badge>
-                {todayBreakdown.onLeaveByRequest > 0 && (
-                  <Badge tone="danger" className="badge-lg">
-                    {todayBreakdown.onLeaveByRequest} on approved leave
-                  </Badge>
-                )}
+            <div className="pulse-layout">
+              <div className="pulse-donut">
+                <DonutChart segments={todaySegments} centerValue={todayBreakdown.working} centerLabel="on duty" />
               </div>
-              <DonutChart data={todaySegments} size={172} thickness={20} centerValue={`${todayBreakdown.working}/${todayBreakdown.total}`} centerLabel="working" />
-              <div className="legend-inline">
-                <span className="legend-item">
-                  <span className="legend-dot" style={{ background: CHART_COLORS.accent }} /> Multi-process days count each person once
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="empty" style={{ padding: '28px 12px' }}>
-              <div className="empty-icon">
-                <CalendarDays />
-              </div>
-              <div className="empty-title">{hasRoster ? 'Pick a day inside the roster month' : 'No roster to snapshot'}</div>
-              <div className="empty-text">
-                {hasRoster
-                  ? 'Choose the day snapshot date in the header to see who is working, off or on leave.'
-                  : 'Generate a roster for this month to see the daily breakdown of working, weekly off and leave statuses.'}
+              <div className="pulse-metrics">
+                <div className="pulse-metric"><span className="pulse-dot-indicator" style={{ background: CHART_COLORS.accent }} /> <span>Working</span><b>{todayBreakdown.working}</b></div>
+                <div className="pulse-metric"><span className="pulse-dot-indicator" style={{ background: CHART_COLORS.slate }} /> <span>Weekly off</span><b>{todayBreakdown.weeklyOff}</b></div>
+                <div className="pulse-metric"><span className="pulse-dot-indicator" style={{ background: CHART_COLORS.danger }} /> <span>On leave</span><b>{todayBreakdown.leave}</b></div>
+                <div className="pulse-metric"><span className="pulse-dot-indicator" style={{ background: CHART_COLORS.purple }} /> <span>Holiday</span><b>{todayBreakdown.holiday}</b></div>
+                <div className="pulse-metric"><span className="pulse-dot-indicator" style={{ background: CHART_COLORS.warning }} /> <span>Unassigned</span><b>{todayBreakdown.notScheduled}</b></div>
+                <div className="pulse-total">Total people <strong>{todayBreakdown.total}</strong></div>
               </div>
             </div>
-          )}
+          ) : <div className="chart-empty">No roster exists for {longDate(date)}.</div>}
         </Panel>
 
-        <Panel title="Workload by pod" icon={Users} subtitle={`Working assignments across ${monthLabel(month)}`}>
-          {podSeries.length ? (
-            <>
-              <ColumnChart data={podSeries} height={214} color={CHART_COLORS.accent} unit=" shifts" />
-              <Legend items={[{ label: 'Working assignments (multi-process days count per assignment)', color: CHART_COLORS.accent }]} />
-            </>
-          ) : (
-            <div className="chart-empty">No working assignments recorded for this month yet.</div>
-          )}
-        </Panel>
-
-        <Panel title="Leave by type" icon={CalendarOff} subtitle={`Approved and pending leave days overlapping ${monthShort(month)}`}>
-          {leaveSeries.length ? (
-            <DonutChart data={leaveSeries} size={172} thickness={20} centerValue={leaveSeries.reduce((sum, item) => sum + item.value, 0)} centerLabel="leave days" />
-          ) : (
-            <div className="chart-empty">No approved or pending leave overlaps this month.</div>
-          )}
-        </Panel>
-      </div>
-
-      <div className="two-col">
-        <Panel
-          title="Daily coverage trend"
-          icon={TrendingUp}
-          subtitle={hasRoster ? `Required vs genuinely covered shifts per day · ${monthLabel(month)}` : 'Generate a roster to populate this chart'}
-          actions={
-            <Link to="/coverage" className="btn btn-ghost btn-sm">
-              Coverage intelligence <ArrowUpRight size={13} />
-            </Link>
-          }
-        >
-          {coverage.days.length ? (
-            <>
-              <CoverageChart days={coverage.days} height={224} />
-              <Legend
-                items={[
-                  { label: 'Covered', color: '#10b981' },
-                  { label: 'Partially covered (shortfall in red)', color: '#f59e0b' },
-                  { label: 'Required staffing track', color: '#e2def8' },
-                ]}
-              />
-              <div className="summary-banner">
-                <div className="mini-stat">
-                  <b>{coverage.summary.filledShifts}</b>
-                  <span>Filled shifts</span>
-                </div>
-                <div className="mini-stat">
-                  <b>{coverage.summary.requiredShifts}</b>
-                  <span>Required shifts</span>
-                </div>
-                <div className="mini-stat">
-                  <b>{coverage.summary.gaps}</b>
-                  <span>Unmet shifts</span>
-                </div>
-                <div className="mini-stat">
-                  <b>{coverage.summary.understaffedDays + coverage.summary.noCoverageDays}</b>
-                  <span>Days below target</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="chart-empty">No coverage data — there is no roster for {monthLabel(month)}.</div>
-          )}
-        </Panel>
-
-        <Panel title="Processes needing attention" icon={Radar} subtitle="Lowest coverage first; gaps are unmet required shifts">
-          {attention.length ? (
-            <div className="stack-sm">
-              {attention.map((process) => (
-                <div key={process.processId} className="stack-xs">
-                  <div className="row row-between" style={{ gap: 8 }}>
-                    <div className="row" style={{ gap: 7 }}>
-                      <span className="code-chip">{process.processCode}</span>
-                      <span className="small strong">{process.processName}</span>
-                    </div>
-                    <span className="small muted nowrap">{process.brandName}</span>
-                  </div>
-                  <div className="row" style={{ gap: 10 }}>
-                    <div className="grow">
-                      <ProgressBar value={process.pct} tone={process.pct >= 99 ? 'success' : process.pct >= 90 ? 'warning' : 'danger'} />
-                    </div>
-                    <span className="mono small">{process.pct}%</span>
-                    <Badge tone={process.gaps ? 'danger' : 'success'}>{process.gaps ? `${process.gaps} gap${process.gaps === 1 ? '' : 's'}` : 'Full'}</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="chart-empty">No processes configured for this scope.</div>
-          )}
-        </Panel>
-      </div>
-
-      <div className="two-col">
-        <Panel
-          title="Staffing by brand"
-          icon={Activity}
-          subtitle="Most staffed brands by working assignments this month"
-          actions={
-            <Link to="/brands" className="btn btn-ghost btn-sm">
-              All brands <ArrowUpRight size={13} />
-            </Link>
-          }
-        >
-          {topBrands.length ? (
-            <div className="rank-list">
-              {topBrands.map((brand) => (
-                <div key={brand.id} className="rank-row">
-                  <span className="rank-name">
-                    <span className="code-chip" style={{ marginRight: 6 }}>{brand.code}</span>
-                    {brand.name}
+        <Panel title="Action queue" subtitle="What needs a human decision right now" icon={Flame}>
+          <div className="action-queue">
+            {actionItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.label} to={item.to} className={`action-card tone-${item.tone}`}>
+                  <span className="action-card-icon"><Icon size={18} /></span>
+                  <span className="action-card-body">
+                    <span className="action-card-label">{item.label}</span>
+                    <span className="action-card-hint">{item.hint}</span>
                   </span>
-                  <ProgressBar value={(brand.shifts / maxBrandShifts) * 100} />
-                  <span className="rank-value">{brand.shifts}</span>
+                  <span className="action-card-value">{item.value}</span>
+                  <ArrowUpRight size={16} className="action-card-arrow" />
+                </Link>
+              );
+            })}
+          </div>
+          <div className="action-note">
+            <ShieldCheck size={15} />
+            <span>{hasRoster ? `Latest roster: ${titleCase(roster.status)} v${roster.version}, generated ${shortDate(roster.generatedAt)}.` : 'No roster generated for this month yet.'}</span>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="grid-2">
+        <Panel title="Coverage watchlist" subtitle="Lowest-coverage service lines for the selected roster" icon={Radar}
+          actions={<Link className="panel-link" to="/coverage">Open coverage radar</Link>}>
+          {watchlist.length ? (
+            <div className="watchlist">
+              {watchlist.map((process, idx) => (
+                <div key={process.processId || process.processCode || idx} className="watch-row">
+                  <div className="watch-main">
+                    <span className="watch-name">{process.processName}</span>
+                    <span className="watch-meta">{process.brandName} · {process.required} required / {process.assigned} staffed</span>
+                  </div>
+                  <div className="watch-bar"><ProgressBar value={process.pct} tone={process.tone} /></div>
+                  <span className={`watch-pct tone-${process.tone}`}>{process.pct}%</span>
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="chart-empty">No brand staffing recorded yet.</div>
-          )}
+          ) : <div className="chart-empty">No coverage data for this scope.</div>}
         </Panel>
 
-        <div className="stack">
-          <Panel title="Upcoming coverage gaps" icon={AlertTriangle} subtitle={`Earliest unmet shifts${upcomingIssues.length ? '' : ' — nothing needs attention'}`}>
-            {upcomingIssues.length ? (
-              <div>
-                {upcomingIssues.map((issue, index) => (
-                  <div key={`${issue.date}-${issue.processId}-${index}`} className="list-row">
-                    <span className="list-dot" style={{ background: 'rgba(255,107,129,.12)', color: '#ff9fad' }}>
-                      <AlertTriangle />
+        <Panel title="Approved leave this month" subtitle={`Time away scheduled in ${monthLabel(month)}`} icon={CalendarOff}
+          actions={<Link className="panel-link" to="/leave">Time off</Link>}>
+          {employeesOnLeave.length ? (
+            <div className="away-list">
+              {employeesOnLeave.map((person) => {
+                const name = person.employee || person.name || 'Employee';
+                const initials = name.split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+                return (
+                  <div key={person.id || `${name}-${person.startDate}`} className="away-row">
+                    <span className="away-avatar">{initials || '?'}</span>
+                    <span className="away-main">
+                      <span className="away-name">{name}</span>
+                      <span className="away-meta">{person.leaveType || person.type || 'Leave'} · {shortDate(person.startDate)}{person.endDate && person.endDate !== person.startDate ? ` – ${shortDate(person.endDate)}` : ''}</span>
                     </span>
-                    <div className="list-row-main">
-                      <div className="list-row-title">{issue.process}</div>
-                      <div className="list-row-sub">
-                        {shortDate(issue.date)} · {issue.brand} · {issue.assigned}/{issue.required} covered
-                      </div>
-                    </div>
-                    <Badge tone={issue.type === 'no_coverage' ? 'danger' : 'warning'}>−{issue.missing} shift{issue.missing === 1 ? '' : 's'}</Badge>
+                    <Badge tone="warning">{person.days || 1}d</Badge>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="info-banner success">
-                <CheckCircle2 />
-                <span>Every required shift on the current roster is covered by an eligible, available employee.</span>
-              </div>
-            )}
-          </Panel>
-
-          <Panel title="Approved leave in the month" icon={CalendarOff} subtitle={`Approved requests overlapping ${monthShort(month)}`}>
-            {employeesOnLeave.length ? (
-              <div>
-                {employeesOnLeave.map((leave) => (
-                  <div key={leave.id} className="list-row">
-                    <span className="list-dot" style={{ background: 'rgba(255,107,129,.12)', color: '#ff9fad' }}>
-                      <CalendarOff />
-                    </span>
-                    <div className="list-row-main">
-                      <div className="list-row-title">{leave.employee}</div>
-                      <div className="list-row-sub">
-                        {leave.leaveType} · {shortDate(leave.startDate)} → {shortDate(leave.endDate)}
-                      </div>
-                    </div>
-                    <Badge tone="neutral">{leave.days}d</Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="chart-empty">No approved leave overlaps {monthLabel(month)}.</div>
-            )}
-          </Panel>
-
-          {isManager && (
-            <Panel title="Recent activity" icon={Clock} subtitle="Latest audited changes across the workspace">
-              {recentChanges.length ? (
-                <div>
-                  {recentChanges.map((log) => (
-                    <div key={log._id} className="list-row">
-                      <span className="list-dot">
-                        <Clock />
-                      </span>
-                      <div className="list-row-main">
-                        <div className="list-row-title">{auditActionLabel(log.action)}</div>
-                        <div className="list-row-sub">
-                          {log.entityLabel || log.entityType}
-                          {log.actorName ? ` · ${log.actorName}` : ''}
-                        </div>
-                      </div>
-                      <span className="small muted nowrap">{timeAgo(log.createdAt)}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="chart-empty">No audited activity yet.</div>
-              )}
-            </Panel>
-          )}
-        </div>
+                );
+              })}
+            </div>
+          ) : <div className="chart-empty">No approved leave for this month.</div>}
+        </Panel>
       </div>
-    </>
+
+      <div className="grid-2">
+        <Panel title="Client workload mix" subtitle={`Working assignments by client in ${monthLabel(month)}`} icon={Activity}>
+          {topBrands.length ? (
+            <div className="brand-mix">
+              {topBrands.map((brand, idx) => (
+                <div key={brand.brandId || brand.brandName || idx} className="brand-mix-row">
+                  <div className="brand-mix-head"><span className="brand-mix-name">{brand.brandName}</span><span className="brand-mix-val">{brand.shifts}</span></div>
+                  <div className="brand-mix-track"><span className="brand-mix-fill" style={{ width: `${(brand.shifts / maxBrandShifts) * 100}%` }} /></div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="chart-empty">No staffing data for this month.</div>}
+        </Panel>
+
+        <Panel title="Team load snapshot" subtitle={`Assignments by team for ${monthLabel(month)}`} icon={Users}>
+          {podSeries.length ? <ColumnChart data={podSeries} height={230} /> : <div className="chart-empty">No team data for this month.</div>}
+        </Panel>
+      </div>
+
+      <div className="grid-2">
+        <Panel title="Upcoming pressure points" subtitle="Next issues to watch" icon={AlertTriangle}>
+          {upcomingIssues.length ? (
+            <div className="list">
+              {upcomingIssues.slice(0, 7).map((issue, index) => (
+                <div key={`${issue.date}-${issue.kind}-${index}`} className="list-row">
+                  <span className={`list-dot tone-${issue.tone || 'warning'}`}><AlertTriangle size={14} /></span>
+                  <div className="list-main">
+                    <div className="list-title">{issue.label}</div>
+                    <div className="list-sub">{issue.detail}</div>
+                  </div>
+                  <span className="meta-chip">{shortDate(issue.date)}</span>
+                </div>
+              ))}
+            </div>
+          ) : <div className="chart-empty">No upcoming pressure points detected.</div>}
+        </Panel>
+
+        <Panel title="Recent movement" subtitle="Latest actions in this workspace" icon={Clock3}
+          actions={isManager ? <Link className="panel-link" to="/reports">Open insights</Link> : null}>
+          {recentChanges.length ? (
+            <div className="list">
+              {recentChanges.slice(0, 8).map((row) => (
+                <div key={row._id} className="list-row">
+                  <span className="list-dot tone-accent"><Activity size={14} /></span>
+                  <div className="list-main">
+                    <div className="list-title">{auditActionLabel(row.action)}</div>
+                    <div className="list-sub">{row.actorName || 'System'}{row.entityLabel ? ` · ${row.entityLabel}` : ''}</div>
+                  </div>
+                  <span className="muted small">{timeAgo(row.createdAt)}</span>
+                </div>
+              ))}
+            </div>
+          ) : <div className="chart-empty">No recent activity yet.</div>}
+        </Panel>
+      </div>
+
+      {leaveSeries.length > 0 && (
+        <Panel title="Leave mix" subtitle={`Approved leave days in ${monthLabel(month)}`} icon={CalendarOff}>
+          <div className="leave-mix-row">
+            <DonutChart segments={leaveSeries} centerValue={leaveSeries.reduce((s, x) => s + x.value, 0)} centerLabel="days" size={160} thickness={18} />
+            <div className="leave-mix-legend">
+              {leaveSeries.map((item) => (
+                <div key={item.label} className="legend-row"><span className="legend-dot" style={{ background: item.color }} /> <span className="legend-label">{item.label}</span><b className="legend-val">{item.value}</b></div>
+              ))}
+            </div>
+          </div>
+        </Panel>
+      )}
+    </div>
   );
 }

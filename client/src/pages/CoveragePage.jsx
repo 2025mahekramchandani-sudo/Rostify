@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -57,8 +57,8 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
       open
       onClose={onClose}
       icon={Eye}
-      title={`${process.processCode} · ${process.processName}`}
-      subtitle={`${process.brandName} (${process.brandCode}) · ${longDate(day.date)}`}
+      title={`${process.processCode} Â· ${process.processName}`}
+      subtitle={`${process.brandName} (${process.brandCode}) Â· ${longDate(day.date)}`}
       size="md"
       footer={<Button variant="secondary" onClick={onClose}>Close</Button>}
     >
@@ -99,7 +99,7 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
           <div className="card panel" style={{ boxShadow: 'none' }}>
             <div className="section-label">Employees counted for coverage on this day</div>
             {loading && !data ? (
-              <Loading label="Loading assignments…" />
+              <Loading label="Loading assignmentsâ€¦" />
             ) : error && !data ? (
               <ErrorState message={error} onRetry={reload} />
             ) : employees.length ? (
@@ -118,11 +118,11 @@ function CellDetailModal({ rosterId, process, day, conflicts, onClose }) {
                       <tr key={entry._id}>
                         <td>
                           <div className="cell-main">{entry.employee?.name}</div>
-                          <div className="cell-sub">{entry.employee?.empId} · {entry.employee?.designation || '—'}</div>
+                          <div className="cell-sub">{entry.employee?.empId} Â· {entry.employee?.designation || 'â€”'}</div>
                         </td>
                         <td className="num">{entry.workloadUnits}</td>
                         <td><Badge tone={entry.source === 'manual' ? 'purple' : entry.source === 'simulation' ? 'info' : 'neutral'}>{titleCase(entry.source || 'engine')}</Badge></td>
-                        <td className="small muted">{entry.note || '—'}</td>
+                        <td className="small muted">{entry.note || 'â€”'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -204,8 +204,8 @@ export default function CoveragePage() {
   if (coverageFetch.loading && !data) {
     return (
       <div className="stack">
-        <div className="page-head"><div><h1 className="page-title">Coverage intelligence</h1></div></div>
-        <div className="card"><Loading label="Analysing coverage…" /></div>
+        <div className="page-head"><div><h1 className="page-title">Coverage radar</h1></div></div>
+        <div className="card"><Loading label="Analysing coverageâ€¦" /></div>
       </div>
     );
   }
@@ -217,8 +217,8 @@ export default function CoveragePage() {
       <>
         <div className="page-head">
           <div>
-            <h1 className="page-title">Coverage intelligence</h1>
-            <p className="page-desc">Process-level coverage, daily gaps and explainable conflicts for the selected month.</p>
+            <h1 className="page-title">Coverage radar</h1>
+            <p className="page-desc">Service-line coverage, daily gaps and explainable conflicts for the selected month.</p>
           </div>
         </div>
         <Panel title={`No roster for ${monthLabel(month)}`} icon={Radar}>
@@ -242,12 +242,12 @@ export default function CoveragePage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">
-            Coverage intelligence
+            Coverage radar
             <Badge tone={ROSTER_STATUS_TONES[roster.status] || 'neutral'} dot>{titleCase(roster.status)}</Badge>
             <Badge tone="neutral">v{roster.version}</Badge>
           </h1>
           <p className="page-desc">
-            {monthLabel(roster.month)} · {isManager ? 'Organisation-wide' : `${user?.podName || 'Pod'} pod`} view. A shift only counts as covered when the assigned employee is active, allocated on the date, available, not on leave and (when enforced) skill-matched.
+            {monthLabel(roster.month)} Â· {isManager ? 'Organisation-wide' : `${user?.podName || 'Pod'} pod`} view. A shift only counts as covered when the assigned employee is active, allocated on the date, available, not on leave and (when enforced) skill-matched.
           </p>
         </div>
         <div className="page-actions">
@@ -265,7 +265,7 @@ export default function CoveragePage() {
           foot={<span><b>{summary.gaps}</b> uncovered shift{summary.gaps === 1 ? '' : 's'}</span>}
         />
         <StatCard
-          label="Processes tracked"
+          label="Service lines tracked"
           value={summary.processes ?? coverage.processes.length}
           icon={BarChart3}
           tone="info"
@@ -291,7 +291,7 @@ export default function CoveragePage() {
           value={conflicts.length}
           icon={ShieldAlert}
           tone={conflictSummary?.critical ? 'danger' : conflictSummary?.warnings ? 'warning' : 'success'}
-          sub={`${conflictSummary?.critical ?? 0} critical · ${conflictSummary?.warnings ?? 0} warning · ${conflictSummary?.info ?? 0} info`}
+          sub={`${conflictSummary?.critical ?? 0} critical Â· ${conflictSummary?.warnings ?? 0} warning Â· ${conflictSummary?.info ?? 0} info`}
         />
       </div>
 
@@ -343,7 +343,7 @@ export default function CoveragePage() {
       </div>
 
       <Panel
-        title="Process × day coverage heatmap"
+        title="Process Ã— day coverage heatmap"
         icon={Radar}
         subtitle="Click any cell to inspect the process-day, counted assignments and linked conflicts."
         actions={
@@ -358,13 +358,13 @@ export default function CoveragePage() {
         }
       >
         {!coverage.processes.length ? (
-          <EmptyState icon={Radar} title="No processes to show" message="No process coverage data exists for this roster scope." />
+          <EmptyState icon={Radar} title="No service lines to show" message="No service line coverage data exists for this roster scope." />
         ) : (
           <div className="heatmap-wrap">
             <table className="hm-table">
               <thead>
                 <tr>
-                  <th className="hm-sticky">Process</th>
+                  <th className="hm-sticky">Service line</th>
                   {dates.map((date) => (
                     <th key={date} title={longDate(date)}>
                       <div>{dayNumber(date)}</div>
@@ -379,18 +379,18 @@ export default function CoveragePage() {
                     <td className="hm-sticky">
                       <div className="hm-proc">
                         <span className="code-chip">{process.processCode}</span>
-                        <span title={`${process.processName} · ${process.brandName}`}>{process.processName}</span>
+                        <span title={`${process.processName} Â· ${process.brandName}`}>{process.processName}</span>
                         <span className="small muted" style={{ marginLeft: 'auto' }}>{process.pct}%</span>
                       </div>
                     </td>
                     {dates.map((date) => {
                       const day = process.days.find((item) => item.date === date);
-                      if (!day) return <td key={date}><div className="hm-cell closed" title={`${date} · no data`} /></td>;
+                      if (!day) return <td key={date}><div className="hm-cell closed" title={`${date} Â· no data`} /></td>;
                       return (
                         <td key={date}>
                           <div
                             className={cx('hm-cell', day.status)}
-                            title={`${process.processCode} · ${date} · ${day.status === 'closed' ? 'Closed' : `${day.assigned}/${day.required} covered (${titleCase(day.status)})`} — click to inspect`}
+                            title={`${process.processCode} Â· ${date} Â· ${day.status === 'closed' ? 'Closed' : `${day.assigned}/${day.required} covered (${titleCase(day.status)})`} â€” click to inspect`}
                             role="button"
                             tabIndex={0}
                             style={{ cursor: 'pointer' }}
@@ -458,7 +458,7 @@ export default function CoveragePage() {
                   <Badge tone={SEVERITY_TONES[conflict.severity] || 'neutral'} dot>{titleCase(conflict.severity)}</Badge>
                   <Badge tone="neutral">{CONFLICT_TYPE_LABELS[conflict.type] || titleCase(conflict.type)}</Badge>
                   {conflict.date && <Badge tone="neutral">{shortDate(conflict.date)}</Badge>}
-                  {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` · ${conflict.employee.empId}` : ''}</Badge>}
+                  {conflict.employee?.name && <Badge tone="info">{conflict.employee.name}{conflict.employee.empId ? ` Â· ${conflict.employee.empId}` : ''}</Badge>}
                   {conflict.process?.code && <span className="code-chip">{conflict.process.code}</span>}
                   {conflict.brand?.code && <span className="meta-chip">{conflict.brand.code}</span>}
                 </div>
